@@ -1,0 +1,100 @@
+{
+  "projectType": "general",
+  "projectName": "Flutter Samples",
+  "projectDescription": "A curated collection of open-source Flutter examples and demo apps that illustrate best practices for building cross-platform applications with Flutter and Dart.",
+  "theme": "palm",
+  "primaryColor": "#3dcffc",
+  "lightColor": "#0b5b9c",
+  "darkColor": "#ffffff",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Samples",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Quickstart Samples",
+            "pages": [
+              "samples/ui-and-forms",
+              "samples/navigation-and-routing",
+              "samples/animations",
+              "samples/platform-integration",
+              "samples/advanced-dart"
+            ]
+          },
+          {
+            "group": "Native & Platform",
+            "pages": [
+              "samples/add-to-app",
+              "samples/platform-channels",
+              "samples/web-embedding"
+            ]
+          },
+          {
+            "group": "Demo Apps",
+            "pages": [
+              "samples/compass-app",
+              "samples/material-3-demo",
+              "samples/veggie-seasons"
+            ]
+          },
+          {
+            "group": "Testing",
+            "pages": [
+              "samples/testing"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Contributing",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "contributing/overview",
+              "contributing/sample-types"
+            ]
+          },
+          {
+            "group": "Guidelines",
+            "pages": [
+              "contributing/checklist",
+              "contributing/code-style"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Quickstart samples demonstrating minimal code for specific Flutter features",
+    "Demo apps showcasing real-world Flutter architecture patterns (MVVM, etc.)",
+    "Native platform integration samples (Add-to-App for iOS and Android)",
+    "Platform channel examples (MethodChannel, EventChannel, BasicMessageChannel)",
+    "Animation showcase with basic building blocks and advanced patterns",
+    "Material 3 component gallery with theming and adaptive layouts",
+    "Navigation and routing with go_router (deep linking, nested navigation)",
+    "Testing samples covering unit, widget, integration, and performance tests",
+    "Web embedding examples (vanilla JS and Angular)",
+    "FFIgen and JNIgen tooling demos for calling platform APIs from Dart"
+  ],
+  "publicApiSurface": [
+    "flutter run (run any sample in its directory)",
+    "flutter test (run unit and widget tests)",
+    "flutter test integration_test (run integration tests)",
+    "flutter build apk / flutter build ios (build for platform)",
+    "go_router navigation API",
+    "MethodChannel / EventChannel / BasicMessageChannel",
+    "AnimationController / Tween / AnimatedBuilder",
+    "FragmentShader (simple_shader sample)",
+    "FFIgen / JNIgen binding generation (pedometer sample)",
+    "Gemini API integration (dynamic_theme sample)"
+  ]
+}

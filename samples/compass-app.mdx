@@ -1,0 +1,127 @@
+---
+title: "Compass App: MVVM Architecture Sample"
+description: "Production-scale Flutter app sample with MVVM architecture, a local Dart HTTP server, dev and staging environments, and comprehensive integration tests."
+---
+
+The Compass app is a trip-planning and itinerary-booking application that simulates a production Flutter codebase. It communicates with an HTTP server, ships multiple build environments, applies brand-specific styling, and maintains high test coverage — making it the primary reference for Flutter application architecture patterns.
+
+<CardGroup cols={2}>
+  <Card title="View Source" icon="github" href="https://github.com/flutter/samples/tree/main/compass_app">
+    Browse the full Compass app on GitHub
+  </Card>
+  <Card title="Architecture Guide" icon="book" href="https://docs.flutter.dev/app-architecture">
+    Flutter app architecture documentation
+  </Card>
+</CardGroup>
+
+## What the Compass App Demonstrates
+
+The app was originally [designed and built by the Firebase GenKit team](https://developers.googleblog.com/en/how-firebase-genkit-helped-add-ai-to-our-compass-app/) and adapted as a Flutter architecture reference.
+
+<CardGroup cols={2}>
+  <Card title="MVVM Architecture" icon="layer-group">
+    Clear separation of UI (Views), state (ViewModels), and data (Repositories) layers following Model-View-ViewModel conventions.
+  </Card>
+  <Card title="Multi-Environment Builds" icon="flask">
+    Separate `main_development.dart` and `main_staging.dart` entry points wire up different data sources without changing application code.
+  </Card>
+  <Card title="HTTP Server Integration" icon="server">
+    A local Dart HTTP server in the `server/` directory mimics a real backend, allowing the staging environment to exercise real network paths.
+  </Card>
+  <Card title="High Test Coverage" icon="check-double">
+    Both local-data and server-data integration tests are provided, alongside unit tests for business logic and widget tests for UI components.
+  </Card>
+</CardGroup>
+
+## Running the App
+
+### Development Environment (local JSON data)
+
+The development environment reads destination and itinerary data from a JSON file stored in the `assets/` directory. No running server is required.
+
+```bash
+cd app
+flutter run --target lib/main_development.dart
+```
+
+Use this environment when iterating on UI or business logic without network dependencies.
+
+### Staging Environment (local Dart HTTP server)
+
+The staging environment points the app at a local Dart server that serves fake data through real HTTP endpoints, reproducing the network behaviour of a production deployment.
+
+<Steps>
+  <Step title="Start the server">
+    ```bash
+    cd server
+    dart run
+    # => Server listening on port 8080
+    ```
+  </Step>
+  <Step title="Run the Flutter app">
+    ```bash
+    cd ../compass_app/app
+    flutter run --target lib/main_staging.dart
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The server must be running before you launch the staging app. The app will fail to load data if port 8080 is unavailable.
+</Note>
+
+## Integration Tests
+
+Integration tests must be run from the `app` directory. The two test files exercise different data sources and must be run separately — running them together with `flutter test integration_test` is a known issue ([#101031](https://github.com/flutter/flutter/issues/101031)).
+
+### Tests with Local Data
+
+```bash
+cd app
+flutter test integration_test/app_local_data_test.dart
+```
+
+Uses the same JSON assets as the development environment — no running server needed.
+
+### Tests with Server Data
+
+```bash
+cd app
+flutter test integration_test/app_server_data_test.dart
+```
+
+Requires the Dart server to be running on port 8080 before the test is executed.
+
+<Warning>
+  Do not run both integration test files with `flutter test integration_test` — this is known to fail. Run each file individually as shown above.
+</Warning>
+
+## Architecture Highlights
+
+The Compass app follows a layered MVVM architecture that maps cleanly to Flutter's widget system.
+
+<AccordionGroup>
+  <Accordion title="Views (Widgets)">
+    Screen widgets observe ViewModel state and dispatch user actions. They contain no business logic and are straightforward to widget-test in isolation.
+  </Accordion>
+  <Accordion title="ViewModels">
+    `ChangeNotifier`-based ViewModels hold UI state, coordinate calls to repositories, and expose streams or notifiers that views listen to. This layer is independently unit-testable.
+  </Accordion>
+  <Accordion title="Repositories">
+    Repositories abstract data access. The same repository interface is implemented twice — once for local JSON data and once for HTTP — and the correct implementation is injected at startup via the environment-specific entry point.
+  </Accordion>
+  <Accordion title="Server (Dart HTTP)">
+    The `server/` directory contains a standalone Dart HTTP server built with `package:shelf`. It serves the endpoints the staging app consumes, giving developers a realistic network layer without requiring a cloud deployment.
+  </Accordion>
+</AccordionGroup>
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Testing Sample" icon="flask" href="/samples/testing">
+    Detailed guide to widget, integration, and performance testing
+  </Card>
+  <Card title="Contributing Overview" icon="code-pull-request" href="/contributing/overview">
+    How to contribute improvements to Flutter samples
+  </Card>
+</CardGroup>

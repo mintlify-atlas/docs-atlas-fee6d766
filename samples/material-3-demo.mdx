@@ -1,0 +1,119 @@
+---
+title: "Material 3 Demo: Components & Theming"
+description: "Explore every Material 3 component in Flutter — buttons, chips, cards, dialogs — with live light/dark switching and seed-color scheme generation."
+---
+
+The Material 3 Demo is a comprehensive Flutter showcase of the updated Material Design 3 component library. It lets developers explore every updated component side by side, switch between light and dark themes, generate full color schemes from a single seed color, and observe adaptive layout behavior across screen sizes.
+
+<CardGroup cols={2}>
+  <Card title="View Source" icon="github" href="https://github.com/flutter/samples/tree/main/material_3_demo">
+    Browse the full demo on GitHub
+  </Card>
+  <Card title="Material 3 Guidance" icon="palette" href="https://m3.material.io/">
+    Official Material Design 3 specification
+  </Card>
+</CardGroup>
+
+## Components Showcased
+
+The default Component Screen renders every updated widget in the Flutter Material library in a single scrollable view.
+
+<CardGroup cols={2}>
+  <Card title="Buttons & FAB" icon="hand-pointer">
+    Filled, tonal, outlined, and text buttons alongside Floating Action Buttons in all M3 variants.
+  </Card>
+  <Card title="Chips" icon="tags">
+    Assist, filter, input, and suggestion chips demonstrating the new chip surface treatments.
+  </Card>
+  <Card title="Cards" icon="square">
+    Elevated, filled, and outlined card variants with the updated M3 shape and tonal surface.
+  </Card>
+  <Card title="Dialogs" icon="window-maximize">
+    Basic and full-screen dialogs with the M3 rounded corner and container color treatment.
+  </Card>
+  <Card title="Text Fields" icon="keyboard">
+    Filled and outlined text fields with updated label, supporting-text, and error indicator styles.
+  </Card>
+  <Card title="Navigation" icon="compass">
+    Both `NavigationBar` (bottom) and `NavigationRail` (side) in a single screen.
+  </Card>
+  <Card title="Selection Controls" icon="check-square">
+    Checkboxes, radio buttons, and switches updated with M3 color roles and state layers.
+  </Card>
+  <Card title="Progress Indicators" icon="spinner">
+    Linear and circular progress indicators with the M3 track and indicator color scheme.
+  </Card>
+</CardGroup>
+
+## Light and Dark Theme Switching
+
+A brightness toggle button in the top app bar flips the app between light and dark themes instantly. Both themes are derived from the same seed color, so the palette stays coherent when switching.
+
+The top app bar also provides a button to toggle between Material 2 and Material 3 rendering, allowing direct visual comparison of the two design systems on every component.
+
+## Color Scheme Generation from a Seed Color
+
+Material 3 introduces a tonal palette system that derives a complete set of color roles from a single seed color. A color picker in the app bar lets you change this seed at runtime.
+
+```dart
+// Theme generated from a single seed color
+ThemeData(
+  colorSchemeSeed: selectedColor,
+  useMaterial3: true,
+)
+```
+
+The **Color Screen** tab displays all color roles — primary, secondary, tertiary, error, and their containers — for both the light and dark palettes generated from the selected seed. This makes it easy to preview how a brand color will look across the entire component set.
+
+<Tip>
+  Tap the color swatch button in the top app bar to choose a different seed and watch all components repaint with a harmonised palette derived from your choice.
+</Tip>
+
+## Typography Screen
+
+The Typography Screen lists every text style in the default `TextTheme` — Display Large down to Label Small — rendered at its actual size and weight. Use this screen as a quick reference when choosing the right type scale for custom widgets.
+
+## Elevation Screen
+
+The Elevation Screen demonstrates the updated M3 elevation model, which uses `surfaceTintColor` overlays instead of the M2 shadow-based system.
+
+<Note>
+  `surfaceTintColor` is a Material 3 feature that tints elevated surfaces with the primary color at a prescribed opacity, rather than deepening a drop shadow. The Elevation Screen shows five tint levels side by side.
+</Note>
+
+## Adaptive Layout
+
+The app changes its navigation chrome based on screen width, mirroring the M3 guidance that `NavigationRail` is inappropriate on narrow screens.
+
+| Screen width | Navigation pattern |
+|---|---|
+| Narrow (phone) | `NavigationBar` at the bottom |
+| Wide (tablet, desktop, web) | `NavigationRail` on the left side + `NavigationBar` shown statically as a demo |
+
+Run the app as a desktop or web app and drag the window narrower to observe the layout switch in real time.
+
+## Running the Demo
+
+```bash
+cd material_3_demo
+flutter run
+```
+
+To see adaptive layout behaviour across breakpoints, run on desktop or web:
+
+```bash
+flutter run -d chrome
+# or
+flutter run -d macos
+```
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="UI and Forms Samples" icon="desktop" href="/samples/ui-and-forms">
+    More UI-focused Flutter samples
+  </Card>
+  <Card title="Animations Sample" icon="film" href="/samples/animations">
+    Flutter animation patterns and techniques
+  </Card>
+</CardGroup>

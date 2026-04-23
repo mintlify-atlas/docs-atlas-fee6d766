@@ -1,0 +1,175 @@
+---
+title: "Platform Integration Samples for Flutter Apps"
+description: "Flutter samples for Google Maps, Gemini-powered dynamic theming, cross-platform desktop UIs, and compile-time asset transformation pipelines."
+---
+
+Flutter's platform integration samples demonstrate how to connect your app to external services, adapt UI to desktop environments, and manipulate assets at build time. This page covers four samples: `google_maps`, `dynamic_theme`, `desktop_photo_search`, and `asset_transformation`.
+
+<CardGroup cols={2}>
+  <Card
+    title="google_maps"
+    icon="map"
+    href="https://github.com/flutter/samples/tree/main/google_maps"
+  >
+    Google Maps Flutter plugin with markers, camera control, and API-key setup.
+  </Card>
+  <Card
+    title="dynamic_theme"
+    icon="wand-magic-sparkles"
+    href="https://github.com/flutter/samples/tree/main/dynamic_theme"
+  >
+    Use Gemini API function calls to change font scale, colors, and theme properties via natural language.
+  </Card>
+  <Card
+    title="desktop_photo_search"
+    icon="image"
+    href="https://github.com/flutter/samples/tree/main/desktop_photo_search"
+  >
+    Search Unsplash photos in a desktop app built with both Material and Fluent UI widget sets.
+  </Card>
+  <Card
+    title="asset_transformation"
+    icon="arrows-rotate"
+    href="https://github.com/flutter/samples/tree/main/asset_transformation"
+  >
+    Apply grayscale conversion and SVG compilation at build time using Flutter's asset transformer API.
+  </Card>
+</CardGroup>
+
+---
+
+## google_maps
+
+The `google_maps` sample ([source](https://github.com/flutter/samples/tree/main/google_maps)) showcases the [Google Maps Flutter plugin](https://developers.google.com/maps/flutter-plugin/overview) — the officially supported plugin for embedding interactive Google Maps into Flutter apps.
+
+### Getting started
+
+<Steps>
+  <Step title="Get an API key">
+    Sign up at [Google Cloud Console](https://console.cloud.google.com/) and enable the **Maps SDK for Android** and **Maps SDK for iOS**. Copy your API key.
+  </Step>
+  <Step title="Add your key">
+    Follow the [Google Maps Flutter plugin setup guide](https://developers.google.com/maps/flutter-plugin/config) to insert your API key into the platform-specific manifest files — `AndroidManifest.xml` for Android and `AppDelegate.swift` (or `Info.plist`) for iOS.
+  </Step>
+  <Step title="Run the sample">
+    ```bash
+    cd google_maps
+    flutter run
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  The app will not render a map without valid API keys. Follow the [plugin configuration guide](https://developers.google.com/maps/flutter-plugin/config) for platform-specific key injection.
+</Warning>
+
+The sample code in this folder is also used as the tutorial at [developers.google.com/maps/flutter-plugin/map-with-marker](https://developers.google.com/maps/flutter-plugin/map-with-marker), which walks through adding a marker and responding to tap events.
+
+---
+
+## dynamic_theme
+
+The `dynamic_theme` sample ([source](https://github.com/flutter/samples/tree/main/dynamic_theme)) shows how to use the **Gemini API** as a conversational interface that drives real-time changes to your Flutter app's theme — font scale, colors, text styles, and other theme properties — all from natural-language input.
+
+### What it demonstrates
+
+- **Gemini chat session** — opening and maintaining a conversation context with the Gemini API.
+- **Function calling** — declaring callable functions in the Gemini request so the model can invoke them to make structured changes rather than returning free text.
+- **Binding Gemini responses to Flutter APIs** — mapping model function-call outputs to `ThemeData` mutations so the UI updates live.
+
+### Architecture overview
+
+```
+User types: "Make the text bigger and switch to a blue palette"
+       │
+       ▼
+Gemini API (chat session with function declarations)
+       │
+       ▼  function call: setFontScale(1.3), setColorSeed(0xFF2196F3)
+       ▼
+Flutter app rebuilds ThemeData and calls setState/notifyListeners
+       │
+       ▼
+App UI reflects new theme instantly
+```
+
+<Tip>
+  The Gemini API's function-calling feature lets you define a schema for the arguments the model should pass. This is more reliable than parsing free-text responses when you need to invoke specific Flutter APIs with typed parameters.
+</Tip>
+
+---
+
+## desktop_photo_search
+
+The `desktop_photo_search` sample ([source](https://github.com/flutter/samples/tree/main/desktop_photo_search)) is a **desktop-first** application that lets you search [Unsplash](https://unsplash.com/) for photographs. It is built **twice** — once with Material widgets and once with Fluent UI widgets — to show how the same business logic can be presented with different visual design systems.
+
+### Two implementations
+
+<Tabs>
+  <Tab title="Material">
+    Located in the `material/` subdirectory. Uses the standard Material widget set from `package:flutter/material.dart`. Demonstrates desktop-specific patterns such as:
+    - Larger touch targets and pointer-oriented interactions
+    - Keyboard focus and shortcut handling
+    - `ResizableWidget` / scrollable pane layouts appropriate for wide screens
+  </Tab>
+  <Tab title="Fluent UI">
+    Located in the `fluent_ui/` subdirectory. Uses the [`fluent_ui`](https://pub.dev/packages/fluent_ui) package, which provides Windows-style controls — `CommandBar`, `Pane`, `TreeView`, and Fluent-styled buttons — giving a native Windows application look.
+  </Tab>
+</Tabs>
+
+### Setup
+
+Add an **Access Key** from the [Unsplash API developer portal](https://unsplash.com/developers) to `lib/unsplash_access_key.dart` before running.
+
+```bash
+# Run the Material version on macOS
+cd desktop_photo_search/material
+flutter run -d macos
+
+# Run the Fluent UI version on Windows
+cd desktop_photo_search/fluent_ui
+flutter run -d windows
+```
+
+---
+
+## asset_transformation
+
+The `asset_transformation` sample ([source](https://github.com/flutter/samples/tree/main/asset_transformation)) demonstrates Flutter's **asset transformer** feature, which lets you run a Dart package over an asset at build time before it is bundled into the app.
+
+### How it works
+
+Transformers are declared in `pubspec.yaml` under each asset's `transformers` key:
+
+```yaml
+# asset_transformation/pubspec.yaml
+flutter:
+  assets:
+    # A JPEG run through a custom grayscale transformer
+    - path: assets/colorful.jpg
+      transformers:
+        - package: grayscale_transformer
+
+    # An SVG compiled to binary by vector_graphics_compiler
+    - path: assets/svg.svg
+      transformers:
+        - package: vector_graphics_compiler
+```
+
+The `grayscale_transformer` is a local Dart package (in `./grayscale_transformer/`) that receives the raw asset bytes, applies a grayscale color transform, and writes the output. The source image is colorful, but the bundled asset is grayscale — the transformation happens entirely at build time, adding zero runtime overhead.
+
+### Using the transformed assets
+
+```dart
+// asset_transformation/lib/main.dart
+
+// Standard Image.asset — the bundled bytes are already grayscale
+Image.asset('assets/colorful.jpg'),
+
+// SVG rendered via vector_graphics — pre-compiled by vector_graphics_compiler
+const VectorGraphic(loader: AssetBytesLoader('assets/svg.svg')),
+```
+
+### Writing your own transformer
+
+A transformer package must expose a `build` executable (via `bin/`) that reads bytes from stdin and writes transformed bytes to stdout. The `grayscale_transformer/bin/` directory in the sample shows the full pattern. Declare the transformer in your target app's `pubspec.yaml` as shown above and Flutter's build system handles the rest.

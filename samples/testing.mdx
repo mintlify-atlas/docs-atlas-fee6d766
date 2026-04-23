@@ -1,0 +1,150 @@
+---
+title: "Flutter Testing: Widget, Integration & Performance"
+description: "Run widget, integration, and performance tests in Flutter. Covers coverage report generation and CI setup using the testing_app sample with Provider."
+---
+
+The `testing_app` sample demonstrates the full spectrum of Flutter testing — from fast in-process widget tests to on-device integration and performance tests — using the Provider package for state management. It is the reference sample for understanding how each test type works and when to use it.
+
+<CardGroup cols={2}>
+  <Card title="View Source" icon="github" href="https://github.com/flutter/samples/tree/main/testing_app">
+    Browse the testing_app sample on GitHub
+  </Card>
+  <Card title="Flutter Testing Docs" icon="book" href="https://docs.flutter.dev/testing">
+    Official Flutter testing documentation
+  </Card>
+</CardGroup>
+
+## Test Types Overview
+
+<CardGroup cols={2}>
+  <Card title="Widget Testing" icon="desktop">
+    Tests individual widgets in a virtual environment — no device or emulator needed.
+  </Card>
+  <Card title="Integration Testing" icon="mobile">
+    Tests the full app running on a physical device or emulator, exercising real platform interactions.
+  </Card>
+  <Card title="Performance Testing" icon="gauge-high">
+    Measures frame rendering performance in profile mode with startup trace capture.
+  </Card>
+  <Card title="State Management Testing" icon="gear">
+    Tests Provider-managed state through the integration test driver, verifying state transitions end to end.
+  </Card>
+</CardGroup>
+
+## Widget Testing
+
+Widget tests run entirely in the Dart VM — no device required. Use them for fast, isolated checks of widget behaviour and appearance.
+
+```bash
+# Run all widget tests in the test/ directory
+flutter test
+
+# Run a specific test file
+flutter test test/<file_path>
+```
+
+To observe a widget test running visually (useful when debugging):
+
+```bash
+flutter run test/<file_path>
+```
+
+## Integration Testing
+
+Integration tests require a connected physical device or running emulator. They exercise the complete application stack including platform channels, navigation, and rendering.
+
+```bash
+# Run all integration tests
+flutter test integration_test
+
+# Run with a separate driver file for more control
+flutter drive \
+  --driver=integration_test/driver.dart \
+  --target=integration_test/app_test.dart
+```
+
+<Note>
+  You can supply a custom `--driver` file to `flutter drive` if you need specialised test reporting or setup logic beyond what the default driver provides.
+</Note>
+
+## Performance Testing
+
+Performance tests run in **profile mode** to produce accurate frame timing data. The `--trace-startup` flag prevents older timeline events from being flushed when the timeline grows long.
+
+```bash
+flutter drive \
+  --driver=integration_test/perf_driver.dart \
+  --target=integration_test/perf_test.dart \
+  --profile \
+  --trace-startup
+```
+
+<Warning>
+  Always run performance tests on a **physical device** rather than a simulator or emulator. Emulated CPU and GPU behaviour does not reflect real-world performance characteristics.
+</Warning>
+
+## State Management Testing with Provider
+
+The sample uses the [Provider](https://pub.dev/packages/provider) package to manage application state. A dedicated integration test verifies that state transitions behave correctly when the app is driven through real user interactions.
+
+```bash
+flutter drive \
+  --driver=integration_test/driver.dart \
+  --target=integration_test/state_mgmt_test.dart
+```
+
+<Tip>
+  The same patterns shown here — a `ChangeNotifier` model injected via `Provider`, tested through integration_test — apply to any state management approach. Swap Provider for Riverpod, Bloc, or another solution and the test structure remains the same.
+</Tip>
+
+## Generating Test Coverage Reports
+
+<Steps>
+  <Step title="Install lcov">
+    **macOS:**
+    ```bash
+    brew install lcov
+    ```
+    **Linux:**
+    ```bash
+    sudo apt install lcov
+    ```
+  </Step>
+  <Step title="Run tests with coverage">
+    ```bash
+    flutter test --coverage
+    ```
+    This produces `coverage/lcov.info`.
+  </Step>
+  <Step title="Generate HTML report">
+    ```bash
+    genhtml coverage/lcov.info -o coverage/index
+    ```
+  </Step>
+  <Step title="Open the report">
+    Open `coverage/index/index.html` in your browser to explore line-by-line coverage.
+  </Step>
+</Steps>
+
+## CI/CD Considerations
+
+The `testing_app` is wired into the repository's GitHub Actions workflows. Refer to the [`.github`](https://github.com/flutter/samples/tree/main/.github) and [`tool`](https://github.com/flutter/samples/tree/main/tool) directories for the full CI configuration.
+
+<Note>
+  GitHub Actions runners cannot connect to physical devices, so integration tests that require a device cannot run directly in CI. Use a cloud device farm instead:
+  - [Firebase Test Lab](https://firebase.google.com/docs/test-lab)
+  - [Codemagic](https://docs.codemagic.io/testing/aws/)
+</Note>
+
+The CI scripts run the analyzer, formatter check, and `flutter test` for unit and widget tests on every pull request. Integration and performance tests are best scheduled separately against a device farm on a nightly or pre-release cadence.
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Compass App" icon="compass" href="/samples/compass-app">
+    A production-scale app with both local-data and server-data integration tests
+  </Card>
+  <Card title="Contributing Checklist" icon="list-check" href="/contributing/checklist">
+    Requirements every sample must meet, including test coverage
+  </Card>
+</CardGroup>

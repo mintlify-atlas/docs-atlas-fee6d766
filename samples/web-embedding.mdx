@@ -1,0 +1,129 @@
+---
+title: "Flutter Web Embedding Without iframes"
+description: "Embed Flutter in a web page using the hostElement API — examples for plain HTML, Angular, and community-contributed React and React Native ports."
+---
+
+The web embedding samples demonstrate how to render a Flutter application inside an existing web page as a first-class DOM element, avoiding the isolation and performance penalties of an iframe. The examples range from a minimal HTML modification to full framework integrations using Angular and React.
+
+<CardGroup cols={2}>
+  <Card title="View Source" icon="github" href="https://github.com/flutter/samples/tree/main/web_embedding">
+    Browse all embedding examples on GitHub
+  </Card>
+  <Card title="Flutter Web Docs" icon="book" href="https://docs.flutter.dev/platform-integration/web/embedding-flutter-web">
+    Official Flutter web embedding documentation
+  </Card>
+</CardGroup>
+
+## element_embedding_demo
+
+The most basic approach modifies the Flutter app's `index.html` to pass a `hostElement` option to the Flutter engine initialiser. Instead of taking over the whole page, Flutter renders into whichever DOM element you designate.
+
+```html
+<!-- index.html (simplified) -->
+<div id="flutter-host">
+  <!-- Flutter renders here, not into document.body -->
+</div>
+
+<script>
+  window.addEventListener('load', function () {
+    _flutter.loader.loadEntrypoint({
+      onEntrypointLoaded: async function (engineInitializer) {
+        const appRunner = await engineInitializer.initializeEngine({
+          hostElement: document.getElementById('flutter-host'),
+        });
+        await appRunner.runApp();
+      }
+    });
+  });
+</script>
+```
+
+The rest of the page — navigation bars, sidebars, footers — remains native HTML and continues to work normally. You can size and position the `hostElement` using ordinary CSS.
+
+<Note>
+  The `hostElement` API requires Flutter 3.7 or later. Older versions of the Flutter web engine always render into `document.body`.
+</Note>
+
+### Points of interest
+
+- The Flutter app's own `index.html` is modified directly — no separate wrapper page is needed.
+- CSS applied to `#flutter-host` controls the embedded app's dimensions and position.
+- JavaScript on the host page can communicate with Flutter via `postMessage` or a custom JS interop bridge.
+
+## ng-flutter — Angular Component
+
+The `ng-flutter` example wraps the same `hostElement` technique inside a reusable Angular component. The component handles the Flutter engine lifecycle and exposes an Angular-friendly API.
+
+```typescript
+// ng-flutter component (simplified)
+@Component({
+  selector: 'ng-flutter',
+  template: '<div #flutterHost></div>',
+})
+export class NgFlutterComponent implements AfterViewInit {
+  @ViewChild('flutterHost') hostElement!: ElementRef;
+
+  async ngAfterViewInit() {
+    const engineInitializer = await waitForFlutterEntrypoint();
+    const appRunner = await engineInitializer.initializeEngine({
+      hostElement: this.hostElement.nativeElement,
+    });
+    await appRunner.runApp();
+  }
+}
+```
+
+The component can be dropped into any Angular template and accepts `@Input()` properties to configure the Flutter app's initial route, size constraints, or custom initialisation options.
+
+<Tip>
+  Run each example by following the `README.md` inside its subdirectory. The Angular sample requires the Angular CLI (`ng serve`) in addition to the Flutter toolchain.
+</Tip>
+
+## Community Contributions
+
+Members of the Flutter community have extended the official examples to cover additional web frameworks. The following ports are maintained externally by their authors.
+
+<CardGroup cols={2}>
+  <Card
+    title="React JS (CRA)"
+    icon="react"
+    href="https://github.com/p-mazhnik/flutter-embedding/tree/main/cra-flutter"
+  >
+    A Create-React-App project embedding Flutter using the `hostElement` API, by [@p-mazhnik](https://github.com/p-mazhnik).
+  </Card>
+  <Card
+    title="React Native (Expo)"
+    icon="mobile"
+    href="https://github.com/p-mazhnik/flutter-embedding/tree/main/expo-flutter"
+  >
+    A React Native / Expo project that embeds a Flutter web view, by [@p-mazhnik](https://github.com/p-mazhnik).
+  </Card>
+</CardGroup>
+
+<Note>
+  Community ports are not part of the official Flutter samples repository and are maintained independently. Check each repository for current compatibility with the latest Flutter release.
+</Note>
+
+## Contributing a New Framework Port
+
+If you have embedded Flutter in a web framework not listed above (Vue, Svelte, Ember, etc.), contributions are welcome.
+
+<Steps>
+  <Step title="Build your embedding example">
+    Create a self-contained project that demonstrates your framework wrapping the Flutter `hostElement` API.
+  </Step>
+  <Step title="File an issue or open a PR">
+    Open an issue at [github.com/flutter/samples](https://github.com/flutter/samples/issues/new) describing your port so it can be added to the community table.
+  </Step>
+</Steps>
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Platform Integration Samples" icon="code" href="/samples/platform-integration">
+    More samples covering platform-specific Flutter features
+  </Card>
+  <Card title="Add-to-App" icon="puzzle-piece" href="/samples/add-to-app">
+    Embedding Flutter in native Android and iOS apps
+  </Card>
+</CardGroup>

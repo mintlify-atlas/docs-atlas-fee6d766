@@ -1,0 +1,156 @@
+---
+title: "Platform Channels: MethodChannel & EventChannel"
+description: "Learn how to use MethodChannel, EventChannel, and BasicMessageChannel in Flutter to communicate with native Android and iOS platform code."
+---
+
+The Platform Channels sample demonstrates every channel type Flutter provides for communicating with native platform code — from discrete method calls and continuous sensor streams to rich typed messages using multiple codecs.
+
+<CardGroup cols={2}>
+  <Card title="View Source" icon="github" href="https://github.com/flutter/samples/tree/main/platform_channels">
+    Browse the full sample on GitHub
+  </Card>
+  <Card title="Platform Channels Docs" icon="book" href="https://docs.flutter.dev/platform-integration/platform-channels">
+    Official Flutter platform channels documentation
+  </Card>
+</CardGroup>
+
+## MethodChannel
+
+`MethodChannel` lets Flutter invoke named methods on the native side and receive a return value. The channel is asynchronous — each call returns a `Future` that resolves when the native implementation responds.
+
+The sample implements a counter whose increment and decrement logic runs natively. Flutter calls `Counter.increment` or `Counter.decrement` via the channel and updates its local state with the value returned by the platform.
+
+```dart
+// lib/src/method_channel_demo.dart
+FilledButton.icon(
+  onPressed: () async {
+    try {
+      final value = await Counter.increment(
+        counterValue: count,
+      );
+      setState(() => count = value);
+    } catch (error) {
+      if (!context.mounted) return;
+      showErrorMessage(
+        context,
+        (error as PlatformException).message!,
+      );
+    }
+  },
+  icon: const Icon(Icons.add),
+  label: const Text('Increment'),
+),
+```
+
+<Note>
+  Always catch `PlatformException` when invoking platform methods. The native side can throw if the method is unrecognised or if an unexpected error occurs.
+</Note>
+
+### How it works
+
+<Steps>
+  <Step title="Define the channel name">
+    Both the Flutter and native sides agree on a channel name string (e.g. `"counter_channel"`).
+  </Step>
+  <Step title="Call the method from Flutter">
+    Use `channel.invokeMethod<T>('methodName', arguments)` to trigger the native handler and await the typed result.
+  </Step>
+  <Step title="Handle the result">
+    On success, update widget state. On failure, surface the `PlatformException.message` to the user via a `SnackBar`.
+  </Step>
+</Steps>
+
+## EventChannel
+
+`EventChannel` exposes a continuous native stream to Flutter as a Dart `Stream`. The sample uses this to stream live readings from the device's accelerometer sensor.
+
+```dart
+// lib/src/event_channel_demo.dart
+class EventChannelDemo extends StatelessWidget {
+  const EventChannelDemo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = Theme.of(context).textTheme.headlineSmall;
+    return Scaffold(
+      appBar: AppBar(title: const Text('EventChannel Demo')),
+      body: Center(
+        child: StreamBuilder<AccelerometerReadings>(
+          stream: Accelerometer.readings,
+          builder: (context, snapshot) {
+            return switch (snapshot) {
+              AsyncSnapshot(hasError: true) => Text(
+                (snapshot.error as PlatformException).message!,
+              ),
+              AsyncSnapshot(hasData: true) => Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('x axis: ${snapshot.data!.x.toStringAsFixed(3)}',
+                      style: textStyle),
+                  Text('y axis: ${snapshot.data!.y.toStringAsFixed(3)}',
+                      style: textStyle),
+                  Text('z axis: ${snapshot.data!.z.toStringAsFixed(3)}',
+                      style: textStyle),
+                ],
+              ),
+              _ => Text('No Data Available', style: textStyle),
+            };
+          },
+        ),
+      ),
+    );
+  }
+}
+```
+
+`StreamBuilder` rebuilds the widget tree every time a new `AccelerometerReadings` value arrives on the stream, keeping the displayed x/y/z values up to date with no polling required.
+
+## BasicMessageChannel with StandardMessageCodec
+
+`BasicMessageChannel` sends arbitrary messages in both directions. When combined with `StandardMessageCodec` the channel can carry standard Dart types (strings, numbers, lists, maps, `Uint8List`) without manual serialisation.
+
+The Platform Image demo uses this pattern to ask the native side to load an image from the native asset bundle and return the raw bytes to Flutter, which then renders it with an `Image.memory` widget.
+
+<Tip>
+  `StandardMessageCodec` is the most efficient built-in codec because it serialises Dart objects using a compact binary format with no JSON parsing overhead.
+</Tip>
+
+## BasicMessageChannel with Alternative Codecs
+
+The Pet List demo exercises three additional codecs over the same `BasicMessageChannel` API to show how the codec choice affects message shape and type safety.
+
+<AccordionGroup>
+  <Accordion title="JSONMessageCodec">
+    Encodes messages as JSON strings. Useful when the native side already works with JSON, or when human-readable wire format is preferred for debugging. The Dart value is automatically encoded to/from a JSON string before hitting the channel.
+  </Accordion>
+  <Accordion title="BinaryCodec">
+    Passes raw `ByteData` with no transformation. Use this when you control both ends and want to avoid any serialisation overhead, or when exchanging pre-encoded binary blobs such as protobuf payloads.
+  </Accordion>
+  <Accordion title="StringCodec">
+    Encodes messages as UTF-8 strings. The simplest codec — ideal for plain text commands or responses where no structured data is needed.
+  </Accordion>
+</AccordionGroup>
+
+## Running the Sample
+
+```bash
+cd platform_channels
+flutter run
+```
+
+The app contains a tab for each channel demo. Run it on a physical device to see live accelerometer data in the EventChannel tab.
+
+<Warning>
+  The EventChannel accelerometer demo requires a physical device. Simulators and emulators do not emit real sensor events.
+</Warning>
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Platform Integration" icon="mobile" href="/samples/platform-integration">
+    More platform integration samples
+  </Card>
+  <Card title="Add-to-App" icon="puzzle-piece" href="/samples/add-to-app">
+    Embed Flutter in existing native apps
+  </Card>
+</CardGroup>

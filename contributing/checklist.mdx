@@ -1,0 +1,116 @@
+---
+title: "Sample Checklist: Quality Requirements"
+description: "Quality checklist for flutter/samples — code quality, Dart tests, dart format, shared analysis options, README requirements, file headers, and CI wiring."
+---
+
+Every sample in the `flutter/samples` repository is evaluated against this checklist before it can be merged. The more items checked, the higher the sample's value and the lower its long-term maintenance cost. Demo apps have slightly looser requirements — use your best judgement when applying these guidelines to a demo.
+
+<Note>
+  Use this checklist both when **writing a new sample** and when **evaluating an existing one** for issues. Filing a bug against a sample that fails one of these items is a valuable contribution.
+</Note>
+
+## Code Quality
+
+<AccordionGroup>
+  <Accordion title="Targets the current stable Flutter release">
+    The sample must build and run against the current [stable channel](https://github.com/flutter/flutter/blob/master/docs/releases/Flutter-build-release-channels.md) of the Flutter SDK. Do not use APIs available only on beta or master.
+  </Accordion>
+  <Accordion title="Is the only sample for the API in question">
+    The repository should not have duplicate samples covering the same API across all Dash (Flutter + Dart) samples. If a similar sample exists, improve it rather than adding a new one.
+  </Accordion>
+  <Accordion title="Repository and pubspec named for its ingredients">
+    The directory and pubspec package name should describe what the sample contains, not what it is called. For example, use `mvvm_architecture` rather than `compass_app`.
+  </Accordion>
+  <Accordion title="Only the minimal required code">
+    Include only the code necessary to demonstrate the feature or API and make the sample runnable. Remove any code that does not contribute to the learning objective.
+  </Accordion>
+  <Accordion title="Favours first-party dependencies">
+    Prefer Flutter and Dart SDK primitives over third-party packages. If a third-party package is genuinely necessary, document why.
+  </Accordion>
+  <Accordion title="Sufficiently documented with doc comments">
+    Non-obvious code must be explained with Dart doc comments (`///`). The code should teach, not just work.
+  </Accordion>
+  <Accordion title="Bespoke code separated from boilerplate">
+    The code being demonstrated should be cleanly separated from general Flutter boilerplate (e.g. `runApp`, `MaterialApp`). This makes the interesting parts easy to identify and copy.
+  </Accordion>
+  <Accordion title="Readability over best practices (with limits)">
+    Favour readability when it does not require an anti-pattern. Use your best judgement — a sample that is hard to read teaches nothing.
+  </Accordion>
+  <Accordion title="Minimal binary assets">
+    Avoid adding large blobs — images, fonts, or other binary assets — to the repository unless they are essential to demonstrating the feature.
+  </Accordion>
+  <Accordion title="All files start with the correct file header">
+    Every source file must begin with the BSD-style copyright notice. See the [File Headers](#file-headers) section below.
+  </Accordion>
+</AccordionGroup>
+
+## Tests, Style, and Maintenance
+
+<AccordionGroup>
+  <Accordion title="Dart tests covering business logic">
+    The sample must include Dart tests (unit or widget) that exercise its core business logic. Integration tests are a bonus.
+  </Accordion>
+  <Accordion title="Wired into CI scripts">
+    Add the project directory to all three CI shell scripts:
+    - `tool/flutter_ci_script_stable.sh`
+    - `tool/flutter_ci_script_beta.sh`
+    - `tool/flutter_ci_script_master.sh`
+
+    The scripts run the analyzer, formatter check, and `flutter test` on every pull request.
+  </Accordion>
+  <Accordion title="Has a CODEOWNER">
+    Every sample must have a designated `CODEOWNER` — typically the author. This person is responsible for keeping the sample up to date as the Flutter SDK evolves.
+  </Accordion>
+  <Accordion title="Formatted with dart format">
+    Run `dart format .` and commit the result. The CI formatter check will fail if any files are not formatted.
+  </Accordion>
+  <Accordion title="No analyzer errors or warnings">
+    Run `flutter analyze` and resolve all reported issues before submitting. Warnings are not acceptable.
+  </Accordion>
+  <Accordion title="Added to Dependabot configuration">
+    Add the new project directory to `.github/dependabot.yaml` so that dependency updates are automated on an ongoing basis.
+  </Accordion>
+  <Accordion title="Follows the Flutter style guide">
+    Adhere to the [Flutter style guide](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md) for naming, structure, and code organisation.
+  </Accordion>
+  <Accordion title="Includes the shared analysis_options.yaml">
+    Reference or include the top-level `analysis_options.yaml` file used throughout the repository. This file enforces a shared baseline of analyzer conventions and lints. See [Code Style](/contributing/code-style) for details.
+  </Accordion>
+</AccordionGroup>
+
+## README Requirements
+
+Every sample must include a `README.md` that covers the following:
+
+- **Design and purpose** — What the sample demonstrates and why it is useful.
+- **Build and run instructions** — Any steps beyond `flutter run` that are required to build and run the sample.
+- **Common errors and debugging steps** — Known pitfalls and how to resolve them.
+- **Open in IDX button** — A one-click link to open the sample in [Project IDX](https://idx.dev/), along with a `nix` configuration file if the project is IDX-compatible.
+
+## File Headers
+
+Every source file in the project must begin with the following copyright notice:
+
+```dart
+// Copyright 2024 The Flutter team. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+```
+
+<Warning>
+  Pull requests that include files missing the copyright header will be asked to add it before merging. Apply the header to all `.dart`, `.yaml`, `.swift`, `.kt`, `.java`, and other source files in the sample.
+</Warning>
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Code Style" icon="code" href="/contributing/code-style">
+    dart format, analysis options, and linting rules in detail
+  </Card>
+  <Card title="Sample Types" icon="layer-group" href="/contributing/sample-types">
+    Quickstarts vs Demo apps — which type is your sample?
+  </Card>
+  <Card title="Contributing Overview" icon="code-pull-request" href="/contributing/overview">
+    Filing issues, signing the CLA, and code review
+  </Card>
+</CardGroup>

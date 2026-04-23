@@ -1,80 +1,139 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: "Get started with Flutter Samples"
+description: "Install Flutter, clone the flutter/samples repository, and run your first sample app in minutes — from zero to a working Flutter project on any platform."
 ---
 
-## Get started in three steps
+The Flutter samples repository contains fully runnable Flutter projects. This page walks you through installing Flutter, cloning the repository, and running your first sample — from zero to a working app in a few minutes.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- A macOS, Windows, or Linux machine
+- [Git](https://git-scm.com/) installed
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+## Install Flutter and run a sample
 
-### Step 2: Deploy your changes
+<Steps>
+  <Step title="Download and install Flutter">
+    Follow the [Flutter installation guide](https://docs.flutter.dev/get-started/install) for your operating system. The Flutter SDK includes the `flutter` CLI tool and the Dart SDK.
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    After installation, run the following to verify your setup:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    flutter doctor
+    ```
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    Address any issues flagged by `flutter doctor` before continuing. At minimum, you need one connected device or emulator.
+  </Step>
 
-### Step 3: Go live
+  <Step title="Clone the samples repository">
+    Clone the repository to your local machine:
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash
+    git clone https://github.com/flutter/samples.git
+    cd samples
+    ```
+
+    The repository contains many sample directories at the top level. Each directory is an independent Flutter project.
+  </Step>
+
+  <Step title="Choose a sample to run">
+    Navigate into any sample directory and run it with `flutter run`:
+
+    ```bash
+    # Run the navigation and routing sample
+    cd navigation_and_routing
+    flutter run
+    ```
+
+    Flutter will detect connected devices and prompt you to select one if multiple are available.
+  </Step>
+
+  <Step title="Explore the code">
+    Each sample's `lib/` directory contains the Dart source code. Most samples have a `README.md` explaining the goals and the important files to look at.
+  </Step>
+</Steps>
+
+## Samples at a glance
+
+| Sample | What it demonstrates |
+|---|---|
+| `navigation_and_routing` | go_router: path params, redirects, nested navigation |
+| `animations` | AnimationController, Tween, implicit animations |
+| `form_app` | Form validation, autofill, date pickers |
+| `material_3_demo` | Material 3 components, color schemes, adaptive layouts |
+| `testing_app` | Widget, integration, and performance testing |
+| `compass_app` | MVVM architecture, HTTP server, multi-environment builds |
+| `platform_channels` | MethodChannel, EventChannel, BasicMessageChannel |
+| `add_to_app` | Embedding Flutter in native iOS/Android apps |
+
+## Running add-to-app samples
+
+<Warning>
+  Add-to-app samples have additional requirements. You need Xcode (for iOS) or Android Studio (for Android) configured alongside Flutter. Read the [add-to-app documentation](https://docs.flutter.dev/add-to-app) before running these samples.
+</Warning>
+
+For iOS samples, install CocoaPods first:
+
+```bash
+sudo gem install cocoapods
+```
+
+## Running the Compass app (multi-environment)
+
+The Compass app has two environments:
+
+<Tabs>
+  <Tab title="Development (local data)">
+    Uses a local JSON file — no server required:
+
+    ```bash
+    cd compass_app/app
+    flutter run --target lib/main_development.dart
+    ```
+  </Tab>
+  <Tab title="Staging (HTTP server)">
+    Uses a local Dart HTTP server:
+
+    ```bash
+    # Terminal 1: start the server
+    cd compass_app/server
+    dart run
+
+    # Terminal 2: run the app
+    cd compass_app/app
+    flutter run --target lib/main_staging.dart
+    ```
+  </Tab>
+</Tabs>
+
+## Running tests
+
+Most samples include tests in a `test/` directory. Run all tests from inside a sample's directory:
+
+```bash
+cd testing_app
+flutter test
+```
+
+For integration tests, connect a physical device or emulator:
+
+```bash
+flutter test integration_test
+```
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Quickstart Samples" icon="bolt" href="/samples/ui-and-forms">
+    Browse focused examples for specific Flutter features
+  </Card>
+  <Card title="Demo Apps" icon="display" href="/samples/compass-app">
+    Explore full-featured demo applications
+  </Card>
+  <Card title="Native & Platform" icon="mobile" href="/samples/add-to-app">
+    Embed Flutter into existing native apps
+  </Card>
+  <Card title="Contributing" icon="code-pull-request" href="/contributing/overview">
+    Learn how to contribute fixes and improvements
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

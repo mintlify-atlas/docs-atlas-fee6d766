@@ -1,0 +1,258 @@
+---
+title: "UI, Forms, and Widgets in Flutter Samples"
+description: "Flutter form and UI samples — TextFormField validation, AutofillGroup hints, Cupertino widgets, date planner patterns, and Material 3 component usage."
+---
+
+The Flutter samples repository includes several apps that demonstrate how to build polished user interfaces and robust forms. This page covers the `form_app` sample — with its TextField, DatePicker, Slider, Checkbox, Switch, autofill, validation, and HTTP sign-in demos — as well as the `cupertino_gallery`, `date_planner`, and `material_3_demo` samples.
+
+## Sample apps at a glance
+
+<CardGroup cols={2}>
+  <Card
+    title="form_app"
+    icon="file-lines"
+    href="https://github.com/flutter/samples/tree/main/form_app"
+  >
+    Four demos: form widgets, autofill, validation, and HTTP sign-in.
+  </Card>
+  <Card
+    title="cupertino_gallery"
+    icon="apple"
+    href="https://github.com/flutter/samples/tree/main/cupertino_gallery"
+  >
+    A gallery of iOS-style Cupertino widgets for building native-feeling iOS UIs.
+  </Card>
+  <Card
+    title="date_planner"
+    icon="calendar-days"
+    href="https://github.com/flutter/samples/tree/main/date_planner"
+  >
+    An in-progress iOS-style date planner inspired by the SwiftUI Date Planner tutorial app.
+  </Card>
+  <Card
+    title="material_3_demo"
+    icon="palette"
+    href="https://github.com/flutter/samples/tree/main/material_3_demo"
+  >
+    Full showcase of Material 3 components, color schemes, typography, and elevation.
+  </Card>
+</CardGroup>
+
+---
+
+## form_app
+
+The `form_app` sample ([source](https://github.com/flutter/samples/tree/main/form_app)) demonstrates four distinct form patterns across separate screens, each contained in its own source file.
+
+### Form widgets
+
+`lib/src/form_widgets.dart` shows a stylized form that combines the most common input widgets — `TextFormField`, `DatePicker`, `Slider`, `Checkbox`, and `Switch` — inside a single `Form` keyed by a `GlobalKey<FormState>`.
+
+```dart
+// lib/src/form_widgets.dart
+class _FormWidgetsDemoState extends State<FormWidgetsDemo> {
+  final _formKey = GlobalKey<FormState>();
+  String title = '';
+  DateTime date = DateTime.now();
+  double maxValue = 0;
+  bool? brushedTeeth = false;
+  bool enableFeature = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Form widgets')),
+      body: Form(
+        key: _formKey,
+        child: Scrollbar(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Card(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        decoration: const InputDecoration(
+                          filled: true,
+                          hintText: 'Enter a title...',
+                          labelText: 'Title',
+                        ),
+                        onChanged: (value) => setState(() => title = value),
+                      ),
+                      Slider(
+                        min: 0,
+                        max: 500,
+                        divisions: 500,
+                        value: maxValue,
+                        onChanged: (value) =>
+                            setState(() => maxValue = value),
+                      ),
+                      Switch(
+                        value: enableFeature,
+                        onChanged: (enabled) =>
+                            setState(() => enableFeature = enabled),
+                      ),
+                      // ... Checkbox and DatePicker widgets
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+```
+
+The `_FormDatePicker` widget wraps `showDatePicker` in a row that displays the currently chosen date formatted with `intl.DateFormat.yMd()`. When the user taps **Edit**, the Material date-picker dialog opens; if cancelled the previous value is preserved.
+
+### Validation
+
+`lib/src/validation.dart` demonstrates form validation with custom validator functions attached to each `TextFormField`. The form is validated by calling `_formKey.currentState!.validate()` — each field's `validator` callback returns a non-null error string if the value is invalid, or `null` if it passes.
+
+```dart
+// lib/src/validation.dart
+TextFormField(
+  autofocus: true,
+  textInputAction: TextInputAction.next,
+  validator: (value) {
+    if (value!.isEmpty) {
+      return 'Please enter an adjective.';
+    }
+    if (english_words.adjectives.contains(value)) {
+      return null; // valid
+    }
+    return 'Not a valid adjective.';
+  },
+  decoration: const InputDecoration(
+    filled: true,
+    hintText: 'e.g. quick, beautiful, interesting',
+    labelText: 'Enter an adjective',
+  ),
+  onChanged: (value) => adjective = value,
+),
+```
+
+A custom `FormField<bool>` wraps the terms-of-service `Checkbox`. It calls `formFieldState.didChange(value)` inside the `onChanged` callback so the form framework picks up the change and re-validates:
+
+```dart
+FormField<bool>(
+  initialValue: false,
+  validator: (value) {
+    if (value == false) {
+      return 'You must agree to the terms of service.';
+    }
+    return null;
+  },
+  builder: (formFieldState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Checkbox(
+              value: agreedToTerms,
+              onChanged: (value) {
+                formFieldState.didChange(value);
+                setState(() => agreedToTerms = value);
+              },
+            ),
+            Text('I agree to the terms of service.'),
+          ],
+        ),
+        if (!formFieldState.isValid)
+          Text(
+            formFieldState.errorText ?? '',
+            style: Theme.of(context).textTheme.bodySmall!.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+      ],
+    );
+  },
+),
+```
+
+### Autofill
+
+`lib/src/autofill.dart` wraps all input fields inside an `AutofillGroup`. Each `TextField` or `TextFormField` declares one or more `autofillHints` so the platform's credential manager can pre-populate values.
+
+```dart
+// lib/src/autofill.dart
+AutofillGroup(
+  child: Column(
+    children: [
+      TextFormField(
+        autofillHints: const [AutofillHints.givenName],
+        decoration: const InputDecoration(
+          hintText: 'Jane',
+          labelText: 'First Name',
+        ),
+      ),
+      TextField(
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        decoration: const InputDecoration(
+          hintText: 'foo@example.com',
+          labelText: 'Email',
+        ),
+      ),
+      TextField(
+        keyboardType: TextInputType.streetAddress,
+        autofillHints: const [AutofillHints.streetAddressLine1],
+        decoration: const InputDecoration(
+          hintText: '123 4th Ave',
+          labelText: 'Street Address',
+        ),
+      ),
+      // ... phone, postal code, country fields
+    ],
+  ),
+),
+```
+
+<Note>
+  To test autofill in a browser the app must be served over HTTPS. Run with `flutter run -d chrome --release --web-port=5000` and then expose the port via [tunnelmole](https://tunnelmole.com/docs) (`tmole 5000`) or [ngrok](https://ngrok.com/) (`ngrok http 5000`).
+</Note>
+
+### Sign in with HTTP
+
+`lib/src/sign_in_http.dart` shows a sign-in form that submits credentials using `package:http`. It pairs with the validation demo to show how real-world form submission fits alongside client-side validation.
+
+---
+
+## cupertino_gallery
+
+The `cupertino_gallery` sample ([source](https://github.com/flutter/samples/tree/main/cupertino_gallery)) provides a gallery of iOS-style Cupertino widgets. Use it as a visual reference for how widgets such as `CupertinoButton`, `CupertinoPicker`, `CupertinoSlider`, `CupertinoSwitch`, `CupertinoTextField`, and `CupertinoNavigationBar` appear and behave on iOS-targeted Flutter surfaces.
+
+---
+
+## date_planner
+
+The `date_planner` sample ([source](https://github.com/flutter/samples/tree/main/date_planner)) is an in-progress exploration of an iOS-style date planner app, inspired by the Apple SwiftUI sample of the same name. It runs against the Flutter `main` channel and experiments with adaptive layouts and Cupertino-flavored UI patterns.
+
+---
+
+## material_3_demo
+
+The `material_3_demo` sample ([source](https://github.com/flutter/samples/tree/main/material_3_demo)) is a comprehensive showcase of Material 3 in Flutter. It supports light and dark themes, multiple color palettes generated from a single seed color, and the ability to toggle between Material 2 and Material 3 at runtime.
+
+Key screens:
+
+| Screen | What it shows |
+|--------|--------------|
+| Component | AppBar, Buttons, FAB, Chips, Card, Checkbox, Dialog, NavigationBar/Rail, ProgressIndicators, Radio, TextFields, Switch |
+| Color | Full light/dark color palettes generated from a seed color via `ColorScheme.fromSeed` |
+| Typography | All `TextTheme` styles in the default type scale |
+| Elevation | Surface tint elevation with `surfaceTintColor` |
+
+<Tip>
+  The app demonstrates adaptive layout: on narrow screens (mobile) it uses a `NavigationBar` at the bottom; on wide screens (desktop/web) it switches to a `NavigationRail` on the left side. Resize a desktop window to see both layouts.
+</Tip>
+
+For a deeper dive into Material 3 design guidance, see [m3.material.io](https://m3.material.io/).

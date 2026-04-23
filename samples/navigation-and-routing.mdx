@@ -1,0 +1,297 @@
+---
+title: "Navigation and Routing with go_router in Flutter"
+description: "Learn how to use go_router for path parameters, sign-in redirection, nested ShellRoute navigation, deep linking, and the Link widget."
+---
+
+The `navigation_and_routing` sample ([source](https://github.com/flutter/samples/tree/main/navigation_and_routing)) is a bookstore app that demonstrates the most common navigation scenarios Flutter developers encounter. It uses `go_router` as its routing library and covers path parameters, authentication-gated redirection, nested navigation with `ShellRoute`, deep linking on iOS and Android, and the `Link` widget from `package:url_launcher`.
+
+## Project structure
+
+```
+navigation_and_routing/lib/
+├── main.dart
+└── src/
+    ├── app.dart          # GoRouter configuration and Bookstore root widget
+    ├── auth.dart         # BookstoreAuth ChangeNotifier + BookstoreAuthScope
+    ├── data.dart         # In-memory library data
+    ├── data/
+    ├── screens/
+    │   ├── author_details.dart
+    │   ├── authors.dart
+    │   ├── book_details.dart
+    │   ├── books.dart
+    │   ├── scaffold.dart
+    │   ├── settings.dart
+    │   └── sign_in.dart
+    └── widgets/
+        ├── book_list.dart
+        └── fade_transition_page.dart
+```
+
+---
+
+## Setting up GoRouter
+
+The router is created inside the `Bookstore` widget's `build` method and passed to `MaterialApp.router` via `routerConfig`. The `refreshListenable` parameter is wired to a `ChangeNotifier` (`BookstoreAuth`) so that the router re-evaluates its `redirect` callback automatically whenever authentication state changes.
+
+```dart
+// lib/src/app.dart
+routerConfig: GoRouter(
+  refreshListenable: auth,
+  debugLogDiagnostics: true,
+  initialLocation: '/books/popular',
+  redirect: (context, state) {
+    final signedIn = BookstoreAuth.of(context).signedIn;
+    if (state.uri.toString() != '/sign-in' && !signedIn) {
+      return '/sign-in';
+    }
+    return null;
+  },
+  routes: [ /* ... */ ],
+),
+```
+
+<Note>
+  `debugLogDiagnostics: true` prints every navigation event to the console, which is useful when building and debugging routes.
+</Note>
+
+---
+
+## Sign-in with redirection
+
+The `redirect` callback checks whether the user is signed in on every navigation event. If not, it returns `'/sign-in'` to redirect. Once the user authenticates, the `BookstoreAuth` notifier calls `notifyListeners()`, which triggers `refreshListenable` and causes the router to re-run `redirect` — this time allowing the original destination through.
+
+```dart
+// lib/src/auth.dart
+class BookstoreAuth extends ChangeNotifier {
+  bool _signedIn = false;
+
+  bool get signedIn => _signedIn;
+
+  Future<bool> signIn(String username, String password) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _signedIn = true;
+    notifyListeners(); // triggers router redirect re-evaluation
+    return _signedIn;
+  }
+
+  Future<void> signOut() async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _signedIn = false;
+    notifyListeners();
+  }
+}
+```
+
+The auth state is exposed to the widget tree via `BookstoreAuthScope`, an `InheritedNotifier`:
+
+```dart
+class BookstoreAuthScope extends InheritedNotifier<BookstoreAuth> {
+  const BookstoreAuthScope({
+    required super.notifier,
+    required super.child,
+    super.key,
+  });
+}
+```
+
+The sign-in screen itself is a plain form. After the user submits, it calls `BookstoreAuth.of(context).signIn(...)` and then navigates to `/books/popular`:
+
+```dart
+// lib/src/screens/sign_in.dart (GoRoute handler in app.dart)
+GoRoute(
+  path: '/sign-in',
+  builder: (context, state) {
+    return Builder(
+      builder: (context) {
+        return SignInScreen(
+          onSignIn: (value) async {
+            final router = GoRouter.of(context);
+            await BookstoreAuth.of(context)
+                .signIn(value.username, value.password);
+            router.go('/books/popular');
+          },
+        );
+      },
+    );
+  },
+),
+```
+
+---
+
+## Path parameters
+
+go_router supports path parameters using the `:paramName` syntax. The bookstore uses `bookId` and `authorId` parameters:
+
+```dart
+// lib/src/app.dart
+GoRoute(
+  path: '/books/popular',
+  pageBuilder: (context, state) => FadeTransitionPage(
+    key: state.pageKey,
+    child: BookList(
+      books: libraryInstance.popularBooks,
+      onTap: (book) {
+        GoRouter.of(context).go('/books/popular/book/${book.id}');
+      },
+    ),
+  ),
+  routes: [
+    GoRoute(
+      path: 'book/:bookId',                     // path parameter
+      parentNavigatorKey: appShellNavigatorKey,
+      builder: (context, state) {
+        return BookDetailsScreen(
+          book: libraryInstance.getBook(
+            state.pathParameters['bookId'] ?? '',  // read parameter
+          ),
+        );
+      },
+    ),
+  ],
+),
+```
+
+Similarly, the authors section uses `:authorId`:
+
+```dart
+GoRoute(
+  path: 'author/:authorId',
+  builder: (context, state) {
+    final author = libraryInstance.allAuthors.firstWhere(
+      (author) =>
+          author.id == int.parse(state.pathParameters['authorId']!),
+    );
+    return AuthorDetailsScreen(author: author, /* ... */);
+  },
+),
+```
+
+---
+
+## Nested navigation with ShellRoute
+
+`ShellRoute` renders a persistent shell widget (in this case `BookstoreScaffold` with a bottom `NavigationBar`) around its child routes. The sample uses two nested `ShellRoute`s:
+
+- The **outer** shell (`appShellNavigatorKey`) wraps the entire app and provides the top-level scaffold with navigation between Books, Authors, and Settings.
+- The **inner** shell (books shell) wraps `/books/popular`, `/books/new`, and `/books/all`, providing a tab bar specific to the Books section.
+
+```dart
+// lib/src/app.dart
+ShellRoute(
+  navigatorKey: appShellNavigatorKey,
+  builder: (context, state, child) {
+    return BookstoreScaffold(
+      selectedIndex: switch (state.uri.path) {
+        var p when p.startsWith('/books')   => 0,
+        var p when p.startsWith('/authors') => 1,
+        var p when p.startsWith('/settings') => 2,
+        _ => 0,
+      },
+      child: child,
+    );
+  },
+  routes: [
+    ShellRoute(
+      // Inner shell for the Books tab
+      pageBuilder: (context, state, child) {
+        return FadeTransitionPage(
+          key: state.pageKey,
+          child: BooksScreen(
+            selectedIndex: switch (state.uri.path) {
+              var p when p.startsWith('/books/popular') => 0,
+              var p when p.startsWith('/books/new')     => 1,
+              var p when p.startsWith('/books/all')     => 2,
+              _ => 0,
+            },
+            child: child,
+          ),
+        );
+      },
+      routes: [
+        GoRoute(path: '/books/popular', /* ... */),
+        GoRoute(path: '/books/new',     /* ... */),
+        GoRoute(path: '/books/all',     /* ... */),
+      ],
+    ),
+    GoRoute(path: '/authors', /* ... */),
+    GoRoute(path: '/settings', /* ... */),
+  ],
+),
+```
+
+When navigating to a book-detail route, `parentNavigatorKey: appShellNavigatorKey` is set so the detail page is pushed above the outer shell (full-screen) rather than inside the inner tabs shell.
+
+---
+
+## Deep linking
+
+The sample configures deep links on both platforms so that a URL like `mybookstore://books/popular/book/1` opens the correct screen directly.
+
+<Tabs>
+  <Tab title="Android">
+    Add an `<intent-filter>` with `android.intent.action.VIEW` to the activity in `android/app/src/main/AndroidManifest.xml`. The `<data>` element specifies the scheme and host:
+
+    ```xml
+    <intent-filter>
+      <action android:name="android.intent.action.VIEW" />
+      <category android:name="android.intent.category.DEFAULT" />
+      <category android:name="android.intent.category.BROWSABLE" />
+      <data android:scheme="mybookstore" android:host="books" />
+    </intent-filter>
+    ```
+
+    Test with:
+    ```bash
+    adb shell am start \
+      -a android.intent.action.VIEW \
+      -d "mybookstore://books/popular" \
+      com.example.navigation_and_routing
+    ```
+  </Tab>
+  <Tab title="iOS">
+    Add a URL scheme under **Runner → Info → URL Types** in Xcode, or edit `ios/Runner/Info.plist`:
+
+    ```xml
+    <key>CFBundleURLTypes</key>
+    <array>
+      <dict>
+        <key>CFBundleURLSchemes</key>
+        <array>
+          <string>mybookstore</string>
+        </array>
+      </dict>
+    </array>
+    ```
+
+    Test with:
+    ```bash
+    xcrun simctl openurl booted "mybookstore://books/popular"
+    ```
+  </Tab>
+</Tabs>
+
+For full setup instructions see the [Flutter deep linking guide](https://docs.flutter.dev/ui/navigation/deep-linking).
+
+---
+
+## The Link widget
+
+`package:url_launcher` ships a `Link` widget that integrates with go_router's `Router` API. Use it to render web-style anchor links that open in the same app (for internal URIs) or in an external browser (for external URIs):
+
+```dart
+import 'package:url_launcher/link.dart';
+
+Link(
+  uri: Uri.parse('/books/popular'),
+  builder: (context, followLink) {
+    return TextButton(
+      onPressed: followLink,
+      child: const Text('Browse popular books'),
+    );
+  },
+),
+```
+
+On the web, `Link` renders as a real `<a>` element so middle-click, right-click → "Open in new tab", and search-engine crawling all work correctly.

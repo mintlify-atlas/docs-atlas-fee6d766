@@ -1,97 +1,69 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Flutter Samples"
+description: "Official Flutter examples and demos — runnable samples for UI, navigation, animations, platform integration, and production app architecture patterns."
 ---
 
-## Setting up
+Flutter Samples is the official collection of open-source Flutter examples maintained by the Flutter team. Every sample in this repository is fully runnable, covers a specific Flutter feature or pattern, and is kept up to date with the stable Flutter SDK. Whether you're learning how to build forms, integrate platform channels, or architect a production-grade app, these samples give you correct, copy-paste-ready code to start from.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get Flutter installed and run your first sample in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart Samples" icon="bolt" href="/samples/ui-and-forms">
+    Focused examples for UI, navigation, animations, and more
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Native & Platform" icon="mobile" href="/samples/add-to-app">
+    Embed Flutter in existing iOS/Android apps and use platform channels
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Demo Apps" icon="display" href="/samples/compass-app">
+    Full-featured demo apps showcasing real-world architecture
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What's in this repository
 
-Everything you need to create world-class documentation.
+The Flutter samples repository contains two categories of code:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+**Quickstarts** are minimal, focused examples that answer the question "What is the least amount of code needed to implement this feature?" They are generic, un-opinionated, and designed to be copy-pasted into your own project.
 
-## Need inspiration?
+**Demo apps** are complete, runnable applications that demonstrate the Flutter _product_ rather than a single API. They simulate real-world app concerns — architecture, state management, testing, and multi-environment builds.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="UI & Forms" icon="pen-to-square" href="/samples/ui-and-forms">
+    Material 3 components, Cupertino widgets, form validation, and autofill
+  </Card>
+  <Card title="Navigation & Routing" icon="map" href="/samples/navigation-and-routing">
+    go_router patterns: deep linking, path params, and nested navigation
+  </Card>
+  <Card title="Animations" icon="wand-magic-sparkles" href="/samples/animations">
+    AnimationController, Tween, AnimatedBuilder, and implicit animations
+  </Card>
+  <Card title="Platform Integration" icon="puzzle-piece" href="/samples/platform-integration">
+    Google Maps, dynamic theming with Gemini, and desktop photo search
+  </Card>
+  <Card title="Advanced Dart" icon="code" href="/samples/advanced-dart">
+    Background isolates, FFIgen, JNIgen, and fragment shaders
+  </Card>
+  <Card title="Testing" icon="flask" href="/samples/testing">
+    Widget, integration, performance, and state management testing
+  </Card>
+</CardGroup>
+
+## Run any sample
+
+Every sample directory contains a complete Flutter project. To run any sample:
+
+```bash
+cd <sample-directory>
+flutter run
+```
+
+See the [Quickstart](/quickstart) page for setup instructions and prerequisites.
+
+## Stay up to date
+
+All samples target the **stable** Flutter channel. They are updated continuously to reflect the latest Flutter and Dart APIs and best practices.
+
+<Note>
+  The Flutter team is currently rethinking how sample code works in the LLM era. New samples are not being added frequently, but existing samples receive ongoing fixes and improvements.
+</Note>

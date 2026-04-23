@@ -1,0 +1,278 @@
+---
+title: "Advanced Dart: Isolates, Shaders, and Native Bindings"
+description: "Deep dive into background isolates with platform channels, Flutter fragment shaders with GLSL, and FFIgen/JNIgen native interop for pedometer."
+---
+
+These three samples explore Dart and Flutter capabilities beyond standard UI work: running plugins from background isolates, writing GPU fragment shaders in GLSL, and generating native bindings for Objective-C/Swift and Java/Kotlin APIs automatically with FFIgen and JNIgen.
+
+<CardGroup cols={2}>
+  <Card
+    title="background_isolate_channels"
+    icon="layer-group"
+    href="https://github.com/flutter/samples/tree/main/background_isolate_channels"
+  >
+    Use platform channels and plugins from long-lived background isolates with RootIsolateToken.
+  </Card>
+  <Card
+    title="simple_shader"
+    icon="microchip"
+    href="https://github.com/flutter/samples/tree/main/simple_shader"
+  >
+    Write a GLSL fragment shader and paint it onto a Flutter Canvas using CustomPainter.
+  </Card>
+  <Card
+    title="pedometer"
+    icon="person-walking"
+    href="https://github.com/flutter/samples/tree/main/pedometer"
+  >
+    Generate Dart bindings for CoreMotion (iOS) via FFIgen and Health Connect (Android) via JNIgen.
+  </Card>
+</CardGroup>
+
+---
+
+## background_isolate_channels
+
+The `background_isolate_channels` sample ([source](https://github.com/flutter/samples/tree/main/background_isolate_channels)) demonstrates **Background Isolate Channels** — the Flutter feature that lets background isolates use platform plugins (which rely on platform channels) by registering them with the root isolate via `RootIsolateToken`.
+
+The sample models a searchable key-value database (`SimpleDatabase`) whose all disk I/O runs on a background isolate, keeping the UI thread free.
+
+### Architecture
+
+```
+Root isolate (UI)              Background isolate
+─────────────────              ──────────────────
+SimpleDatabase             ↔   _SimpleDatabaseServer
+  .open(path)       ──init──►  Isolate.spawn(_run, sendPort)
+  .addEntry(value)  ──add───►  _doAddEntry(value)
+  .find(query)      ──query──► _doFind(query)
+                    ◄─result──  _sendPort.send(result)
+```
+
+The two sides communicate exclusively through `SendPort` / `ReceivePort`. Commands are typed with an enum:
+
+```dart
+// lib/simple_database.dart
+enum _Codes { init, add, query, ack, result, done }
+
+class _Command {
+  const _Command(this.code, {this.arg0, this.arg1});
+  final _Codes code;
+  final Object? arg0;
+  final Object? arg1;
+}
+```
+
+### Spawning the isolate and registering with the root
+
+Before the background isolate can call any plugin, it must obtain a `RootIsolateToken` from the root isolate and pass it through `SendPort`. The background isolate then calls `BackgroundIsolateBinaryMessenger.ensureInitialized` with that token:
+
+```dart
+// lib/simple_database.dart — root isolate side
+case _Codes.init:
+  _sendPort = command.arg0 as SendPort;
+  RootIsolateToken rootIsolateToken = RootIsolateToken.instance!;
+  _sendPort.send(
+    _Command(_Codes.init, arg0: _path, arg1: rootIsolateToken),
+  );
+
+// lib/simple_database.dart — background isolate side
+case _Codes.init:
+  _path = command.arg0 as String;
+  RootIsolateToken rootIsolateToken = command.arg1 as RootIsolateToken;
+  // This one call enables all platform plugins on this isolate.
+  BackgroundIsolateBinaryMessenger.ensureInitialized(rootIsolateToken);
+  _sendPort.send(const _Command(_Codes.ack, arg0: null));
+```
+
+### Opening the database from the UI
+
+The UI waits for both `SharedPreferences` to be written and the temp directory to be resolved before opening the database. `SimpleDatabase.open` spawns the isolate and completes an initial handshake:
+
+```dart
+// lib/main.dart
+Future.wait([sharedPreferencesSet, tempDirFuture]).then((values) {
+  final Directory? tempDir = values[1] as Directory?;
+  final String dbPath = path.join(tempDir!.path, 'database.db');
+  SimpleDatabase.open(dbPath).then((database) {
+    setState(() => _database = database);
+    _refresh();
+  });
+});
+```
+
+### Querying the database
+
+`SimpleDatabase.find` returns a `Stream<String>`. The results stream is backed by a `StreamController` that receives `_Codes.result` messages and closes on `_Codes.done`:
+
+```dart
+Stream<String> find(String query) {
+  StreamController<String> resultsStream = StreamController<String>();
+  _resultsStream.addFirst(resultsStream);
+  _sendPort.send(_Command(_Codes.query, arg0: query));
+  return resultsStream.stream;
+}
+```
+
+---
+
+## simple_shader
+
+The `simple_shader` sample ([source](https://github.com/flutter/samples/tree/main/simple_shader)) shows how to write a **fragment shader** in GLSL and use it to paint a `CustomPainter` canvas in Flutter.
+
+### The fragment shader
+
+The shader is a GLSL file at `shaders/simple.frag`. Flutter's tooling compiles it at build time (declared in `pubspec.yaml` under `flutter.shaders`). The shader takes the canvas `resolution` as a uniform and produces a gradient across the Flutter color palette:
+
+```glsl
+// shaders/simple.frag
+#version 460 core
+#include <flutter/runtime_effect.glsl>
+
+precision mediump float;
+
+uniform vec2 resolution;
+out vec4 fragColor;
+
+vec3 flutterBlue  = vec3(  5,  83, 177) / 255;
+vec3 flutterNavy  = vec3(  4,  43,  89) / 255;
+vec3 flutterSky   = vec3(  2, 125, 253) / 255;
+
+void main() {
+  vec2 st = FlutterFragCoord().xy / resolution.xy;
+
+  vec3 percent = vec3((st.x + st.y) / 2);
+  vec3 color = mix(
+    mix(flutterSky,  flutterBlue, percent * 2),
+    mix(flutterBlue, flutterNavy, percent * 2 - 1),
+    step(0.5, percent)
+  );
+
+  fragColor = vec4(color, 1);
+}
+```
+
+<Note>
+  `FlutterFragCoord()` is defined in `flutter/runtime_effect.glsl` and returns the fragment coordinate in logical pixels. Always include this header instead of using `gl_FragCoord` directly in Flutter shaders.
+</Note>
+
+### Loading and painting the shader
+
+`ShaderBuilder` from `package:flutter_shaders` asynchronously loads the compiled shader program and provides a `FragmentShader` instance to a builder callback:
+
+```dart
+// lib/main.dart
+body: ShaderBuilder(
+  assetKey: 'shaders/simple.frag',
+  (context, shader, child) => CustomPaint(
+    size: MediaQuery.of(context).size,
+    painter: ShaderPainter(shader: shader),
+  ),
+  child: const Center(child: CircularProgressIndicator()),
+),
+```
+
+The `CustomPainter` sets uniforms and draws a full-canvas rectangle:
+
+```dart
+class ShaderPainter extends CustomPainter {
+  ShaderPainter({required this.shader});
+  ui.FragmentShader shader;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    shader.setFloat(0, size.width);   // uniform vec2 resolution.x
+    shader.setFloat(1, size.height);  // uniform vec2 resolution.y
+
+    final paint = Paint()..shader = shader;
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, size.width, size.height),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+```
+
+For the full Flutter fragment shaders reference, see [docs.flutter.dev/ui/advanced/shaders](https://docs.flutter.dev/development/ui/advanced/shaders).
+
+---
+
+## pedometer (FFIgen + JNIgen)
+
+The `pedometer` sample ([source](https://github.com/flutter/samples/tree/main/pedometer)) demonstrates calling platform APIs directly from Dart without writing any platform-channel boilerplate by hand. It uses:
+
+- **FFIgen** to generate Dart bindings for the iOS **CoreMotion** framework (Objective-C/Swift APIs).
+- **JNIgen** to generate Dart bindings for the Android **Health Connect** API (Java/Kotlin).
+
+<Warning>
+  FFIgen and JNIgen are both experimental tools and are currently a work in progress. File issues in their respective GitHub repositories if you encounter problems.
+</Warning>
+
+### Project structure
+
+```
+pedometer/
+├── ffigen.yaml        # FFIgen config — targets CoreMotion
+├── jnigen.yaml        # JNIgen config — targets Health Connect
+├── lib/               # Generated Dart bindings + plugin API
+├── src/               # Native source code (CMakeLists.txt)
+├── ios/               # iOS build files
+├── android/           # Android build files
+└── example/           # Example pedometer app
+```
+
+### Regenerating bindings
+
+The generated bindings are already committed under `lib/`. Regenerate them when the upstream platform API changes.
+
+<Tabs>
+  <Tab title="FFIgen (iOS / CoreMotion)">
+    FFIgen reads `ffigen.yaml`, which points at the CoreMotion Objective-C headers, and outputs Dart FFI bindings. Note that callbacks require manual handling because FFIgen does not yet auto-generate callback bridging code — see the [dart.dev Objective-C interop guide](https://dart.dev/interop/objective-c-interop#callbacks-and-multithreading-limitations) for the workaround.
+
+    ```bash
+    dart run ffigen --config ffigen.yaml
+    ```
+  </Tab>
+  <Tab title="JNIgen (Android / Health Connect)">
+    JNIgen requires at least one APK build first so it can resolve Gradle library classpaths.
+
+    ```bash
+    # Step 1: build an APK to resolve Gradle dependencies
+    cd example && flutter build apk
+
+    # Step 2: generate bindings from the pedometer root
+    cd .. && dart run jnigen --config jnigen.yaml
+    ```
+  </Tab>
+</Tabs>
+
+### Running the example app
+
+Step counting requires a **physical device** on both platforms — it will not work in a simulator or emulator.
+
+<Tabs>
+  <Tab title="iOS">
+    ```bash
+    cd example
+    flutter run
+    ```
+    When prompted, allow the **pedometer** app access to step counting in the iOS Settings dialog.
+  </Tab>
+  <Tab title="Android">
+    Ensure [Google Fit](https://play.google.com/store/apps/details?id=com.google.android.apps.fitness) is installed on the device (it provides the underlying step sensor data). Then:
+
+    ```bash
+    cd example
+    flutter run
+    ```
+
+    After launch, install [Health Connect](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata) and grant both **Google Fit** and the **jni_demo** app access to step data.
+  </Tab>
+</Tabs>
+
+### How the bindings are used
+
+Once generated, the Dart code in `lib/` calls the platform APIs as if they were ordinary Dart classes. The `dart:ffi` layer (for FFIgen) and the JNI bridge (for JNIgen) handle the cross-language calls transparently, with no hand-written platform channel code required.

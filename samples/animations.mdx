@@ -1,0 +1,343 @@
+---
+title: "Flutter Animation Samples: Patterns and Techniques"
+description: "Explore every Flutter animation building block — AnimatedContainer, AnimationController, Tween, Hero, physics springs, gestures, and more."
+---
+
+The `animations` sample ([source](https://github.com/flutter/samples/tree/main/animations)) is a catalog of Flutter animation demos organized into two groups: **Basics** — the core building blocks — and **Misc** — real-world patterns and use cases. Each demo lives in its own file under `lib/src/basics/` or `lib/src/misc/` and can be navigated to independently.
+
+## File structure
+
+```
+animations/lib/src/
+├── basics/
+│   ├── animated_builder.dart
+│   ├── animated_container.dart
+│   ├── animation_controller.dart
+│   ├── basics.dart
+│   ├── custom_tween.dart
+│   ├── fade_transition.dart
+│   ├── page_route_builder.dart
+│   ├── tween_sequence.dart
+│   └── tweens.dart
+└── misc/
+    ├── animated_list.dart
+    ├── animated_positioned.dart
+    ├── animated_switcher.dart
+    ├── card_swipe.dart
+    ├── carousel.dart
+    ├── curved_animation.dart
+    ├── expand_card.dart
+    ├── flutter_animate.dart
+    ├── focus_image.dart
+    ├── hero_animation.dart
+    ├── misc.dart
+    ├── physics_card_drag.dart
+    └── repeating_animation.dart
+```
+
+---
+
+## Basics
+
+The basics group covers the fundamental building blocks of Flutter animations and how they compose together.
+
+<AccordionGroup>
+  <Accordion title="AnimatedContainer">
+    `AnimatedContainer` is the simplest animated widget. Whenever any of its decoration properties change inside `setState`, it automatically interpolates from the old value to the new one over a given `Duration` and `Curve`. No explicit `AnimationController` required.
+
+    ```dart
+    // lib/src/basics/animated_container.dart
+    AnimatedContainer(
+      margin: EdgeInsets.all(margin),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+      duration: const Duration(milliseconds: 400),
+    )
+    ```
+
+    Pressing the **change** button randomizes the `color`, `borderRadius`, and `margin` values and calls `setState`. The container smoothly animates to the new values.
+  </Accordion>
+
+  <Accordion title="AnimationController">
+    `AnimationController` is the low-level driver behind most custom animations. It produces a value that oscillates between 0.0 and 1.0 over a `Duration`. Mixing in `SingleTickerProviderStateMixin` restricts the animation to only run while the widget is on-screen.
+
+    ```dart
+    // lib/src/basics/animation_controller.dart
+    class _AnimationControllerDemoState extends State<AnimationControllerDemo>
+        with SingleTickerProviderStateMixin {
+      static const Duration _duration = Duration(seconds: 1);
+      late final AnimationController controller;
+
+      @override
+      void initState() {
+        super.initState();
+        controller = AnimationController(vsync: this, duration: _duration)
+          ..addListener(() {
+            setState(() {}); // rebuild on every tick
+          });
+      }
+
+      @override
+      void dispose() {
+        controller.dispose(); // always dispose controllers
+        super.dispose();
+      }
+    }
+    ```
+
+    The demo toggles between `controller.forward()` and `controller.reverse()` based on `controller.status`.
+  </Accordion>
+
+  <Accordion title="Tween and AnimatedBuilder">
+    A `Tween` maps the controller's 0–1 range to an arbitrary value range. `AnimatedBuilder` rebuilds only its subtree when the animation ticks, avoiding full-widget rebuilds.
+
+    ```dart
+    // Pattern from lib/src/basics/tweens.dart
+    final animation = Tween<double>(begin: 0, end: 300).animate(controller);
+
+    AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) {
+        return SizedBox(
+          height: animation.value,
+          width: animation.value,
+          child: child, // child is not rebuilt
+        );
+      },
+      child: const FlutterLogo(), // built once
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="CustomTween">
+    Extend `Tween<T>` and override `lerp` to animate any type, including non-numeric types like `String`. The sample implements a typewriter effect:
+
+    ```dart
+    // lib/src/basics/custom_tween.dart
+    class TypewriterTween extends Tween<String> {
+      TypewriterTween({String begin = '', String end = ''})
+          : super(begin: begin, end: end);
+
+      @override
+      String lerp(double t) {
+        var cutoff = (end!.length * t).round();
+        return end!.substring(0, cutoff);
+      }
+    }
+    ```
+
+    Usage:
+    ```dart
+    animation = TypewriterTween(end: message).animate(controller);
+
+    AnimatedBuilder(
+      animation: animation,
+      builder: (context, child) => Text(animation.value),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="TweenSequence">
+    `TweenSequence` chains multiple `Tween`s together, each weighted by a fraction of the total animation duration. The demo uses it to cycle a button through several colors.
+
+    ```dart
+    // Pattern from lib/src/basics/tween_sequence.dart
+    final colorAnimation = TweenSequence<Color?>([
+      TweenSequenceItem(
+        tween: ColorTween(begin: Colors.red, end: Colors.yellow),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: ColorTween(begin: Colors.yellow, end: Colors.green),
+        weight: 1,
+      ),
+      TweenSequenceItem(
+        tween: ColorTween(begin: Colors.green, end: Colors.blue),
+        weight: 1,
+      ),
+    ]).animate(controller);
+    ```
+  </Accordion>
+
+  <Accordion title="FadeTransition and PageRouteBuilder">
+    `FadeTransition` is a pre-built transition widget that takes an `Animation<double>` and drives the opacity of its child. `PageRouteBuilder` lets you supply a custom `transitionsBuilder` to create bespoke page transitions using any animation widget.
+
+    ```dart
+    // Pattern from lib/src/basics/page_route_builder.dart
+    PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          const DestinationPage(),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(opacity: animation, child: child);
+      },
+    )
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Misc patterns
+
+The misc group covers common UI animation use cases built on top of the basic building blocks.
+
+<AccordionGroup>
+  <Accordion title="RepeatingAnimation">
+    Call `controller.repeat()` (or `controller.repeat(reverse: true)` for a ping-pong effect) to loop an animation indefinitely. The demo shows a pulsing widget that continuously alternates between scale values.
+  </Accordion>
+
+  <Accordion title="ExpandCard (AnimatedCrossFade)">
+    `AnimatedCrossFade` fades between two child widgets while simultaneously animating the size. Wrapping it in an `AnimatedContainer` adds smooth width/height interpolation:
+
+    ```dart
+    // lib/src/misc/expand_card.dart
+    AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      width: selected ? 256 : 128,
+      height: selected ? 256 : 128,
+      curve: Curves.ease,
+      child: AnimatedCrossFade(
+        duration: const Duration(milliseconds: 300),
+        firstCurve: Curves.easeInOutCubic,
+        secondCurve: Curves.easeInOutCubic,
+        crossFadeState: selected
+            ? CrossFadeState.showSecond
+            : CrossFadeState.showFirst,
+        layoutBuilder:
+            (topChild, topChildKey, bottomChild, bottomChildKey) {
+          return Stack(
+            children: [
+              Positioned.fill(key: bottomChildKey, child: bottomChild),
+              Positioned.fill(key: topChildKey,    child: topChild),
+            ],
+          );
+        },
+        firstChild:  Image.asset('assets/eat_cape_town_sm.jpg',   fit: BoxFit.cover),
+        secondChild: Image.asset('assets/eat_new_orleans_sm.jpg', fit: BoxFit.cover),
+      ),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Carousel (PageView)">
+    The carousel demo uses `PageView` with a custom `PageController` and a `Transform` applied inside the `itemBuilder` to scale and rotate off-screen pages, producing a 3D-carousel look. The page index is tracked with `PageController.addListener`.
+  </Accordion>
+
+  <Accordion title="Physics-based animation (spring simulation)">
+    `AnimationController.animateWith` accepts a `Simulation` — including `SpringSimulation` from `package:flutter/physics.dart` — to run physics-driven animations. The spring parameters control mass, stiffness, and damping:
+
+    ```dart
+    // lib/src/misc/physics_card_drag.dart
+    final _spring = const SpringDescription(
+      mass: 10,
+      stiffness: 1000,
+      damping: 0.7,
+    );
+
+    void _runAnimation(Offset velocity, Size size) {
+      _animation = _controller.drive(
+        AlignmentTween(begin: _dragAlignment, end: Alignment.center),
+      );
+
+      final simulation = SpringSimulation(
+        _spring,
+        0,   // start position
+        1,   // end position
+        _normalizeVelocity(velocity, size),
+      );
+
+      _controller.animateWith(simulation);
+    }
+    ```
+
+    `AnimationController.unbounded` is used here because a spring can overshoot 0–1.
+  </Accordion>
+
+  <Accordion title="Gesture-driven animation (CardSwipe)">
+    The card-swipe demo uses `GestureDetector` to convert drag deltas into animation values, driving an `AnimationController` manually via `controller.value = ...`. On release (`onPanEnd`), the controller is animated forward or reversed depending on drag velocity and position.
+  </Accordion>
+
+  <Accordion title="AnimatedList">
+    `AnimatedList` keeps a `GlobalKey<AnimatedListState>` to insert and remove items with built-in transitions. Items are inserted with `_listKey.currentState!.insertItem(index)` and removed with `removeItem`, which supplies the outgoing widget and animation:
+
+    ```dart
+    // lib/src/misc/animated_list.dart
+    _listKey.currentState!.removeItem(index, (context, animation) {
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.5, 1.0),
+        ),
+        child: SizeTransition(
+          sizeFactor: CurvedAnimation(
+            parent: animation,
+            curve: const Interval(0.0, 1.0),
+          ),
+          axisAlignment: 0.0,
+          child: _buildItem(user),
+        ),
+      );
+    }, duration: const Duration(milliseconds: 600));
+    ```
+  </Accordion>
+
+  <Accordion title="AnimatedPositioned">
+    `AnimatedPositioned` works inside a `Stack` and smoothly transitions its `top`, `left`, `right`, `bottom`, `width`, and `height` properties whenever they change inside `setState`. No controller needed — it is driven by the widget tree just like `AnimatedContainer`.
+  </Accordion>
+
+  <Accordion title="AnimatedSwitcher">
+    `AnimatedSwitcher` fades between child widgets when its `child` property changes. Supply a `transitionBuilder` to override the default fade with a slide, scale, or custom effect.
+
+    ```dart
+    AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
+      child: Text(
+        '$_count',
+        key: ValueKey<int>(_count), // key change triggers animation
+      ),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Hero animation">
+    The `Hero` widget animates a shared element between two routes. Both the source and destination wrap the same widget with `Hero` and the same `tag` string. Flutter handles the in-flight animation automatically during the route transition:
+
+    ```dart
+    // lib/src/misc/hero_animation.dart
+    // Source screen
+    Hero(
+      tag: 'hero-page-child',
+      child: _createHeroContainer(size: 50.0, color: Colors.grey.shade300),
+    )
+
+    // Destination screen
+    Hero(
+      tag: 'hero-page-child',
+      child: _createHeroContainer(size: 100.0, color: Colors.white),
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="CurvedAnimation">
+    `CurvedAnimation` wraps an existing animation and applies an easing curve from `Curves`. The demo shows all built-in curves side by side, making it easy to pick one for a given feel.
+
+    ```dart
+    CurvedAnimation(
+      parent: controller,
+      curve: Curves.bounceOut,
+    )
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Additional resources
+
+- [Introduction to animations](https://flutter.dev/docs/development/ui/animations)
+- [Animation widgets catalog](https://flutter.dev/docs/development/ui/widgets/animation)
+- [Flutter cookbook — Animations](https://flutter.dev/docs/cookbook/animation)
+- [Animations tutorial](https://flutter.dev/docs/development/ui/animations/tutorial)
+- [Implicit animations codelab](https://flutter.dev/docs/codelabs/implicit-animations)

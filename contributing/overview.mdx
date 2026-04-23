@@ -1,0 +1,106 @@
+---
+title: "Contributing to Flutter Samples: Overview"
+description: "Contribute to flutter/samples: file an issue first, sign the Google CLA, and get your PR reviewed by the primary maintainers before it lands."
+---
+
+The `flutter/samples` repository welcomes contributions — particularly fixes and improvements to existing samples. This page explains who should contribute, what the process looks like, and how code review works.
+
+<CardGroup cols={2}>
+  <Card title="View Repository" icon="github" href="https://github.com/flutter/samples">
+    flutter/samples on GitHub
+  </Card>
+  <Card title="File an Issue" icon="circle-exclamation" href="https://github.com/flutter/samples/issues/new">
+    Report a bug or propose an improvement
+  </Card>
+</CardGroup>
+
+## Is This the Right Place?
+
+In most cases, a new sample app is best maintained in your own repository. Personal or organisation repositories can be just as visible and valuable to the Flutter community as anything in `flutter/samples`.
+
+**What belongs here:**
+
+- Fixes and necessary improvements to **existing samples** already in the repo.
+- Demo apps that are not tied to an event, a specific resource (workshop, website), or a third-party library — and that don't require extensive explanation beyond a short README.
+
+**What does not belong here:**
+
+- Samples primarily illustrating a third-party package (place the example in that package's own repository).
+- Event-specific demos (use a personal or event repository).
+- Samples that accompany documentation or workshops (maintain them alongside the accompanying resource).
+
+See the [Sample Types](/contributing/sample-types) page for a detailed breakdown of Quickstarts vs Demo apps and the criteria for each.
+
+## File an Issue First
+
+Before writing any code or opening a pull request, **file an issue** in the repository describing what you want to fix or add. This prevents duplicate work and avoids situations where you spend time on something that isn't a good fit for the repo's goals.
+
+<Steps>
+  <Step title="Search existing issues">
+    Check [github.com/flutter/samples/issues](https://github.com/flutter/samples/issues) to make sure no one is already working on the same thing.
+  </Step>
+  <Step title="Open a new issue">
+    Describe the bug, improvement, or new sample you have in mind. Tag [@ericwindmill](https://github.com/ericwindmill) if you have questions about whether your idea is a good fit.
+  </Step>
+  <Step title="Wait for feedback">
+    A maintainer will confirm the direction before you begin coding. For larger contributions, an upfront discussion saves significant time.
+  </Step>
+</Steps>
+
+## Sign the Contributor License Agreement
+
+Before your code can be merged, you must sign the [Google Individual Contributor License Agreement (CLA)](https://cla.developers.google.com/about/google-individual). You can do this online at any point — you don't have to sign before submitting your code for review, but signing is required before the code can land.
+
+The CLA is necessary because you retain copyright over your contributions even after they become part of the codebase. The agreement grants Google and the Flutter project permission to use and distribute your work.
+
+<Note>
+  If you are contributing on behalf of a company rather than as an individual, your organisation must sign the [Software Grant and Corporate Contributor License Agreement](https://developers.google.com/open-source/cla/corporate) instead.
+</Note>
+
+## Code Review Process
+
+All submissions — including those from project members — require code review before merging.
+
+### Primary Maintainers
+
+| Maintainer | GitHub |
+|---|---|
+| Eric Windmill | [@ericwindmill](https://github.com/ericwindmill) |
+| Rob Brogdon | [@RedBrogdon](https://github.com/RedBrogdon) |
+| John Ryan | [@johnpryan](https://github.com/johnpryan) |
+| Brett Morgan | [@domesticmouse](https://github.com/domesticmouse) |
+
+You can add any of these reviewers to your pull request. They will comment, ask questions, and provide feedback. For general questions, tagging @ericwindmill is the fastest path to a response.
+
+### When You Don't Need a Primary Maintainer
+
+If you are part of a team that already owns a sample in the repository (for example, the Material team), you may have a trusted teammate review and merge updates to your own samples without waiting for a primary maintainer.
+
+### When You Must Include a Primary Maintainer
+
+Request a primary maintainer review when you are:
+
+- Adding a **new sample** to the repository.
+- Updating a sample **you have not previously worked on**.
+- Changing something **meta-level** — CI configuration, project setup, web hosting, or the contributing guide itself.
+
+## Filing Issues Against Existing Samples
+
+Evaluating existing samples for bugs and quality issues is a valuable contribution even if you are not writing code. Use the [Sample Checklist](/contributing/checklist) as a guide when reviewing a sample for potential issues.
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Sample Types" icon="layer-group" href="/contributing/sample-types">
+    Quickstarts vs Demo apps — purpose, size guidelines, and criteria
+  </Card>
+  <Card title="Sample Checklist" icon="list-check" href="/contributing/checklist">
+    Every item a sample must satisfy before it can be merged
+  </Card>
+  <Card title="Code Style" icon="code" href="/contributing/code-style">
+    Formatting, analysis options, and file header requirements
+  </Card>
+  <Card title="Flutter Code of Conduct" icon="handshake" href="https://github.com/flutter/flutter/blob/master/CODE_OF_CONDUCT.md">
+    Community standards for the Flutter project
+  </Card>
+</CardGroup>

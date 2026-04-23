@@ -1,0 +1,163 @@
+---
+title: "Code Style, Analysis & Formatting Standards"
+description: "Code style for flutter/samples: dart format, shared analysis_options.yaml, strict lints, zero analyzer warnings, BSD file headers, and Dependabot."
+---
+
+Every sample in the `flutter/samples` repository must conform to a shared set of code style and analysis requirements. These standards keep the codebase consistent, reduce review friction, and ensure that automated CI checks pass on every pull request.
+
+## Flutter Style Guide
+
+All sample code must follow the [Flutter style guide](https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md). The guide covers:
+
+- **Naming conventions** — `lowerCamelCase` for variables and parameters, `UpperCamelCase` for types, `snake_case` for file names.
+- **Widget composition** — prefer small, focused widgets over large `build` methods.
+- **Documentation** — use `///` doc comments on all public APIs and non-obvious logic.
+- **Import ordering** — `dart:` imports first, then `package:` imports, then relative imports, separated by blank lines.
+
+<Tip>
+  The Flutter style guide applies to the Flutter framework repository, but samples should follow it as closely as reasonable. Some style rules are relaxed in samples to favour readability over strict consistency.
+</Tip>
+
+## dart format
+
+All source files must be formatted with `dart format` before submission. The CI pipeline runs a format check and will fail if any file differs from the formatted output.
+
+```bash
+# Format all Dart files in the sample directory
+dart format .
+
+# Check formatting without modifying files (useful in CI)
+dart format --output=none --set-exit-if-changed .
+```
+
+The shared `analysis_options.yaml` sets a page width of 79 characters and preserves trailing commas:
+
+```yaml
+formatter:
+  trailing_commas: preserve
+  page_width: 79
+```
+
+<Note>
+  Run `dart format .` and commit the result as part of your normal development workflow. Reformatting in a separate cleanup commit makes diffs harder to review.
+</Note>
+
+## Analysis Options
+
+Every sample must reference the shared `analysis_options.yaml` from the `analysis_defaults` package used throughout the repository. This file establishes a common baseline of lints and analyzer settings.
+
+```yaml
+# analysis_options.yaml (in your sample directory)
+include: package:flutter_lints/flutter.yaml
+
+formatter:
+  trailing_commas: preserve
+  page_width: 79
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+
+linter:
+  rules:
+    avoid_types_on_closure_parameters: true
+    avoid_void_async: true
+    cancel_subscriptions: true
+    close_sinks: true
+    directives_ordering: true
+    test_types_in_equals: true
+    throw_in_finally: true
+    unawaited_futures: true
+    unnecessary_breaks: true
+    unnecessary_statements: true
+    use_super_parameters: true
+```
+
+### Key Analyzer Settings
+
+| Setting | Effect |
+|---|---|
+| `strict-casts: true` | Disallows implicit downcasts — all casts must be explicit. |
+| `strict-inference: true` | Requires sufficient type information for the analyzer to infer types; ambiguous inference is an error. |
+
+### Required Lint Rules
+
+| Rule | Rationale |
+|---|---|
+| `avoid_void_async` | Prevents `async` functions with a `void` return type, which can swallow errors. |
+| `cancel_subscriptions` | Ensures `StreamSubscription` objects are cancelled to avoid memory leaks. |
+| `close_sinks` | Ensures `Sink` objects are closed when they are no longer needed. |
+| `unawaited_futures` | Flags unawaited `Future` values, which often indicate missing `await` keywords. |
+| `directives_ordering` | Enforces the standard import ordering described in the style guide. |
+| `use_super_parameters` | Encourages the modern `super.key` parameter syntax in widget constructors. |
+
+## No Analyzer Errors or Warnings
+
+The CI pipeline runs `flutter analyze` on every sample. Pull requests must not introduce any analyzer errors or warnings.
+
+```bash
+# Run the analyzer locally before submitting
+flutter analyze
+```
+
+Resolve all reported issues — including warnings and hints — before opening a PR. If a specific lint rule produces a false positive that cannot be reasonably resolved, suppress it with a narrow `// ignore:` comment and add a brief explanation.
+
+## File Header Format
+
+Every source file — Dart, YAML, Swift, Kotlin, Java, and others — must start with the following BSD-style copyright notice:
+
+```
+// Copyright 2024 The Flutter team. All rights reserved.
+// Use of this source code is governed by a BSD-style license that can be
+// found in the LICENSE file.
+```
+
+Update the year to the year the file was created. Do not update the year on subsequent edits.
+
+<Warning>
+  Missing file headers are a common reason for a PR review request. Apply the header to every new file before submitting, including platform-specific files in `android/`, `ios/`, `macos/`, and `web/`.
+</Warning>
+
+## Dependabot Configuration
+
+Add every new sample directory to the repository's Dependabot configuration at `.github/dependabot.yaml`. This ensures that `pubspec.yaml` dependencies receive automated version-bump pull requests as new versions are published.
+
+```yaml
+# .github/dependabot.yaml (excerpt)
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /my_new_sample
+    schedule:
+      interval: monthly
+```
+
+Without a Dependabot entry, dependencies in the sample will drift out of date silently, increasing maintenance costs over time.
+
+## CI Integration
+
+The sample must be added to all three CI shell scripts so that the analyzer, formatter, and test suite run automatically on every pull request:
+
+- `tool/flutter_ci_script_stable.sh`
+- `tool/flutter_ci_script_beta.sh`
+- `tool/flutter_ci_script_master.sh`
+
+See the [Sample Checklist](/contributing/checklist) for the full list of requirements.
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Sample Checklist" icon="list-check" href="/contributing/checklist">
+    Complete quality checklist for every sample
+  </Card>
+  <Card title="Contributing Overview" icon="code-pull-request" href="/contributing/overview">
+    Filing issues, signing the CLA, and code review
+  </Card>
+  <Card title="Flutter Style Guide" icon="book" href="https://github.com/flutter/flutter/blob/master/docs/contributing/Style-guide-for-Flutter-repo.md">
+    The upstream Flutter style guide samples follow
+  </Card>
+  <Card title="flutter_lints package" icon="shield-halved" href="https://pub.dev/packages/flutter_lints">
+    The base lint set included by the shared analysis options
+  </Card>
+</CardGroup>

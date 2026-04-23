@@ -1,0 +1,304 @@
+---
+title: "Add-to-App: Embed Flutter in iOS and Android"
+description: "Learn how to add Flutter to an existing iOS or Android app — from a full-screen view to multiple concurrent Flutter instances using the Engine Group API."
+---
+
+The `add_to_app` samples ([source](https://github.com/flutter/samples/tree/main/add_to_app)) demonstrate recommended approaches for embedding Flutter into existing Android and iOS applications. Each sub-sample covers a different integration scenario — from the simplest full-screen embed to production-grade patterns using Pigeon-generated APIs and the Engine Group for multiple concurrent Flutter instances.
+
+<Warning>
+  These samples have requirements beyond a standard Flutter project. iOS samples require **CocoaPods** and Xcode; Android samples require **Android Studio**. Both toolchains must be installed and configured before building. See the per-sample requirement lists below.
+</Warning>
+
+<CardGroup cols={2}>
+  <Card
+    title="fullscreen"
+    icon="expand"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/fullscreen"
+  >
+    Embed a full-screen Flutter instance into an existing iOS or Android app. The recommended starting point.
+  </Card>
+  <Card
+    title="books"
+    icon="book"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/books"
+  >
+    Real-world embedding with Pigeon-generated type-safe APIs for host↔Flutter communication.
+  </Card>
+  <Card
+    title="multiple_flutters"
+    icon="layer-group"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/multiple_flutters"
+  >
+    Use the Flutter Engine Group API to run multiple Flutter instances with shared memory and low overhead.
+  </Card>
+  <Card
+    title="prebuilt_module"
+    icon="box-archive"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/prebuilt_module"
+  >
+    Embed Flutter as a prebuilt AAR (Android) or framework (iOS) without building the module from source.
+  </Card>
+  <Card
+    title="plugin"
+    icon="plug"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/plugin"
+  >
+    Embed a full-screen Flutter instance that uses Flutter plugins in an existing iOS or Android app.
+  </Card>
+  <Card
+    title="android_view"
+    icon="mobile"
+    href="https://github.com/flutter/samples/tree/main/add_to_app/android_view"
+  >
+    View-level integration — embed Flutter at the Android View level rather than at the Activity level.
+  </Card>
+</CardGroup>
+
+---
+
+## Installing CocoaPods
+
+iOS add-to-app samples depend on CocoaPods to resolve native dependencies. Make sure you have the latest version installed on your macOS machine before running any iOS sample:
+
+```bash
+sudo gem install cocoapods
+```
+
+See the [CocoaPods getting-started guide](https://guides.cocoapods.org/using/getting-started.html) for more details.
+
+---
+
+## fullscreen
+
+The `fullscreen` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/fullscreen)) is the simplest and most educational add-to-app integration. It is the recommended starting point if you are new to Flutter's add-to-app APIs.
+
+### What it demonstrates
+
+- The Flutter module (`flutter_module_fullscreen`) is built alongside the host app at build time — no separate prebuilt step needed.
+- The Flutter engine is warmed up at app launch to minimize first-frame latency.
+- Flutter is presented as a full-screen `Activity` (Android) or `UIViewController` (iOS).
+- The Flutter view is a navigational leaf node: it does not launch any new native screens.
+
+### Getting started
+
+<Steps>
+  <Step title="Fetch Flutter packages">
+    ```bash
+    cd flutter_module_fullscreen/
+    flutter pub get
+    ```
+  </Step>
+  <Step title="Run on Android">
+    Open the `android_fullscreen/` folder in Android Studio, then click **Run**.
+
+    ```bash
+    # macOS shortcut
+    open -a "Android Studio" ../android_fullscreen
+    ```
+  </Step>
+  <Step title="Run on iOS">
+    ```bash
+    cd ../ios_fullscreen
+    pod install
+    open IOSFullScreen.xcworkspace
+    ```
+
+    Select a simulator or device in Xcode, then click **Run**.
+  </Step>
+</Steps>
+
+### Requirements
+
+- Flutter SDK
+- Android: Android Studio
+- iOS: Xcode, CocoaPods
+
+---
+
+## books
+
+The `books` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/books)) simulates a realistic embedding scenario: an existing book-catalog app written in Kotlin (Android) and Swift (iOS) uses Flutter to implement a book-details screen. The [Pigeon](https://pub.dev/packages/pigeon) plugin generates the interop layer, so no manual platform channel plumbing is required.
+
+### What it demonstrates
+
+- **Build-together integration** — the Flutter module compiles with the host app, matching the `fullscreen` approach.
+- **Existing middleware preserved** — on Android, the Kotlin app uses GSON and OkHttp for networking; those same libraries back the data shown in the Flutter screen.
+- **Idiomatic host APIs** — on Android, the Flutter `Activity` receives a `Book` via an intent and returns the edited book via `setResult`. No Flutter concepts leak into the consumer `Activity`. On iOS, Storyboards drive the native book-list UI.
+- **Pigeon-generated interop** — the same `Book` model class is used in Kotlin/Swift, in Dart, and in the generated interop layer. Regenerate the files whenever `pigeon/schema.dart` changes:
+
+  ```bash
+  dart run pigeon --input pigeon/schema.dart \
+    --dart_out lib/api.dart \
+    --objc_header_out ../ios_books/IosBooks/api.h \
+    --objc_source_out ../ios_books/IosBooks/api.m \
+    --objc_prefix BK \
+    --java_out ../android_books/app/src/main/java/dev/flutter/example/books/Api.java \
+    --java_package "dev.flutter.example.books"
+  ```
+
+### Getting started
+
+<Steps>
+  <Step title="Fetch Flutter packages">
+    ```bash
+    cd flutter_module_books/
+    flutter pub get
+    ```
+  </Step>
+  <Step title="Run on Android">
+    ```bash
+    # macOS shortcut
+    open -a "Android Studio" ../android_books
+    ```
+  </Step>
+  <Step title="Run on iOS">
+    ```bash
+    cd ../ios_books
+    pod install
+    open IosBooks.xcworkspace
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Once you are comfortable with `fullscreen`, the `books` sample is the natural next step — it shows how to integrate Flutter in a slightly more realistic setting with existing business logic and type-safe host↔Flutter communication.
+</Tip>
+
+---
+
+## multiple_flutters
+
+The `multiple_flutters` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/multiple_flutters)) demonstrates the **Flutter Engine Group API**, which lets you embed multiple simultaneous Flutter instances in a single host app while sharing memory and CPU-intensive resources between engines.
+
+### Flutter Engine Group
+
+Before `FlutterEngineGroup`, embedding more than one or two Flutter instances required juggling engine lifecycles carefully. The Engine Group API makes this practical by sharing the bulk of each engine's resource cost:
+
+- **Android** — `FlutterEngineGroup` spawns multiple `FlutterFragment`-backed instances, each with its own entry point.
+- **iOS** — `FlutterEngineGroup` creates multiple `UIViewController`-backed instances, each with its own entry point.
+
+API references:
+- iOS: [`FlutterEngineGroup.h`](https://github.com/flutter/engine/blob/master/shell/platform/darwin/ios/framework/Headers/FlutterEngineGroup.h)
+- Android: [`FlutterEngineGroup.java`](https://github.com/flutter/engine/blob/master/shell/platform/android/io/flutter/embedding/engine/FlutterEngineGroup.java)
+
+### Data synchronization model
+
+The sample synchronizes shared state between the host and multiple Flutter instances using the [Observer pattern](https://en.wikipedia.org/wiki/Observer_pattern) combined with platform channels:
+
+1. The host platform owns the source of truth (a data model).
+2. Each Flutter-displaying host view maintains: a Flutter engine, a bidirectional platform channel, and a subscription to the host data model.
+3. When Flutter mutates data, it sends the change through the platform channel; the host updates the model and notifies all subscribers.
+4. When host code mutates data directly, the model notifies all host view controllers and Flutter engines of the new value.
+
+### Important files
+
+<Tabs>
+  <Tab title="iOS">
+    | File | Role |
+    |------|------|
+    | `HostViewController.swift` | A `UIViewController` synchronized to the data model |
+    | `SingleFlutterViewController.swift` | A `FlutterViewController` subclass synchronized with the data model |
+    | `DoubleFlutterViewController.swift` | A `UIViewController` embedding two Flutter instances side by side |
+    | `multiple_flutters_module/lib/main.dart` | Dart entry point shared by all Flutter instances |
+  </Tab>
+  <Tab title="Android">
+    See the [multiple_flutters_android README](https://github.com/flutter/samples/tree/main/add_to_app/multiple_flutters/multiple_flutters_android) for Android-specific setup instructions.
+  </Tab>
+</Tabs>
+
+### Requirements
+
+- Flutter SDK (Flutter v2 or later)
+- Android: Android Studio
+- iOS: Xcode, CocoaPods
+
+---
+
+## prebuilt_module
+
+The `prebuilt_module` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/prebuilt_module)) shows how to embed Flutter using a separately pre-built library instead of building the Flutter module from source on every app build.
+
+- **Android** — the Flutter module is built into an **AAR** (Android Archive) and consumed as a local Maven dependency.
+- **iOS** — the Flutter module is built into an **xcframework** and embedded as a pod.
+
+This approach is useful when the Flutter module is maintained by a separate team or when you want to reduce build times by decoupling the Flutter build from the host app build.
+
+---
+
+## plugin
+
+The `plugin` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/plugin)) is identical in structure to `fullscreen` but adds a Flutter plugin to the module. It confirms that plugins — which typically require native code registration — work correctly when Flutter is embedded in an existing app rather than being the root application.
+
+---
+
+## android_view
+
+The `android_view` sub-sample ([source](https://github.com/flutter/samples/tree/main/add_to_app/android_view)) shows view-level integration on Android: embedding Flutter as a `View` inside an existing Android layout rather than handing the entire screen to a `FlutterActivity`. This is useful when you want Flutter to occupy only part of a native screen.
+
+---
+
+## Additional platform samples
+
+### android_splash_screen
+
+The `android_splash_screen` sample ([source](https://github.com/flutter/samples/tree/main/android_splash_screen)) demonstrates animated splash screens for Android 12+ using the [Android SplashScreen API](https://developer.android.com/about/versions/12/features/splash-screen).
+
+Key implementation points:
+
+- Remove any deprecated `io.flutter.embedding.android.SplashScreenDrawable` metadata from `AndroidManifest.xml` and any `provideSplashScreen()` implementation from `MainActivity`.
+- Set `compileSdkVersion` to 31 or higher in `android/app/build.gradle`.
+- Override `onFlutterUiDisplayed()` and `onFlutterUiNoLongerDisplayed()` in your `MainActivity` (which implements `FlutterActivity`) to coordinate the splash animation with Flutter's first frame, handling both cases where Flutter is ready before the animation ends and vice versa.
+
+<Note>
+  For static splash screens, consider the [`flutter_native_splash`](https://pub.dev/packages/flutter_native_splash) package instead.
+</Note>
+
+### ios_app_clip
+
+The `ios_app_clip` sample ([source](https://github.com/flutter/samples/tree/main/ios_app_clip)) shows how to build an iOS App Clip target that is rendered entirely by Flutter, including a plugin.
+
+<Steps>
+  <Step title="Build the iOS configuration">
+    ```bash
+    flutter build ios --config-only
+    ```
+  </Step>
+  <Step title="Open the workspace">
+    ```bash
+    open Runner.xcworkspace
+    ```
+  </Step>
+  <Step title="Select the AppClip target">
+    In Xcode, select the **AppClip** scheme from the scheme dropdown, choose an iOS 16 or later device, assign a development team, and click **Run**.
+  </Step>
+</Steps>
+
+### platform_view_swift
+
+The `platform_view_swift` sample ([source](https://github.com/flutter/samples/tree/main/platform_view_swift)) demonstrates how to combine a native iOS `UIViewController` with a full-screen Flutter view using a platform channel.
+
+Key files:
+
+- `ios/Runner/PlatformViewController.swift` — sets up a platform channel, presents a native `UIViewController`, and returns control to Flutter when the native screen is dismissed.
+- `ios/Runner/AppDelegate.swift` — configures the Flutter engine and registers the platform channel.
+- `lib/main.dart` — the Flutter side: sends a method call over the platform channel to trigger the native `UIViewController`.
+
+---
+
+## Debugging add-to-app
+
+You can attach Flutter's tooling to a running host application with `flutter attach`:
+
+```bash
+flutter attach
+```
+
+This enables hot reload, breakpoints, DevTools, and all other standard Flutter debugging features — even when Flutter is embedded inside a native app rather than running as the root application. See the [add-to-app debugging guide](https://docs.flutter.dev/add-to-app/debugging) for full instructions.
+
+---
+
+## Additional resources
+
+- [Adding Flutter to an existing app](https://docs.flutter.dev/add-to-app) — official Flutter documentation
+- [Pigeon package](https://pub.dev/packages/pigeon) — type-safe platform channel code generation
+- [Flutter Engine Group](https://docs.flutter.dev/add-to-app/multiple-flutters) — multiple Flutter instances guide

@@ -1,0 +1,105 @@
+---
+title: "Sample Types: Quickstarts vs Demo Apps"
+description: "flutter/samples has Quickstarts and Demo apps. Learn the purpose, size limits, audience, and inclusion criteria for each sample type in the repository."
+---
+
+The `flutter/samples` repository contains two distinct categories of sample code: **Quickstarts** and **Demo apps**. Understanding which type your contribution is — and whether it belongs in this repository at all — is the first step in the contribution process.
+
+<Note>
+  Read the [Contributing Overview](/contributing/overview) before starting any new sample work. Filing an issue and getting feedback before writing code prevents wasted effort.
+</Note>
+
+## What Is a Sample?
+
+Samples are reference materials that teach developers how to solve a specific problem. They contain **correct and concise code** that developers can **quickly understand** and **easily reuse** with minimal side effects.
+
+All samples in this repository must:
+
+- Demonstrate **how to use the Flutter and Dart SDKs** rather than showcase an end product.
+- Cover a critical developer journey that is useful to **more than 80% of Flutter developers**.
+- Prefer **first-party SDK primitives** over third-party libraries.
+- Target the **stable channel** of Flutter.
+
+## Quickstarts
+
+Quickstarts are focused, copy-paste-ready snippets of working code. They are the most common sample type in the repository.
+
+| Attribute | Detail |
+|---|---|
+| **Purpose** | Provide a starting point a developer can extend. Solve a specific problem or implement a generic app feature. |
+| **Size** | ≤ 200 lines of code, excluding boilerplate — this is a guide, not a hard rule. |
+| **Audience** | Developers with existing Flutter and Dart experience who do not need code explained step by step. |
+
+### Qualities of a Good Quickstart
+
+- Contains **one feature or a small set of closely related features**, but is independently runnable.
+- Is **generic and un-opinionated** about the context in which it is used.
+- **Prioritises being generic** over strictly following best practices.
+- The demonstrated code is **copy-paste-able** — the feature-specific logic is separated from boilerplate like `runApp`.
+
+### Questions a Quickstart Answers
+
+- "What is the minimal amount of code needed to implement this feature so I can understand how it works?"
+- "What minimal code do I need so I can add this feature to my app?"
+- "What is the right starting point for solving a very similar problem?"
+- "Am I missing anything when I extend this feature?"
+
+## Demo Apps
+
+Demo apps are built to be run and experienced as a product. They demonstrate what Flutter can produce, not how to write any particular piece of code.
+
+| Attribute | Detail |
+|---|---|
+| **Purpose** | Demonstrate the finished product — a complete, polished application. |
+| **Audience** | Anyone evaluating Flutter's capabilities, including non-developers. |
+
+### Criteria for Inclusion
+
+A demo app **only** belongs in this repository if it meets **all** of the following:
+
+<AccordionGroup>
+  <Accordion title="Not tied to an event or moment in time">
+    Conference demos, I/O samples, and event-specific showcases become stale quickly. These belong in personal or event-specific repositories.
+  </Accordion>
+  <Accordion title="Not tied to another resource">
+    If the app accompanies a workshop, codelab, blog post, or documentation page, it should live alongside that resource — not in this repository.
+  </Accordion>
+  <Accordion title="Does not require explanation">
+    A short README should be sufficient. If a demo app needs a video walkthrough or extensive written explanation to be understood, it is not a good fit for this repository.
+  </Accordion>
+  <Accordion title="Not primarily used to demonstrate an SDK feature">
+    Apps that exist primarily to showcase one SDK API are better expressed as Quickstarts or documented in the SDK's own examples.
+  </Accordion>
+</AccordionGroup>
+
+## Does Your Sample Belong Here?
+
+Before writing a new sample, validate your idea against all of these criteria:
+
+1. **The sample solves a single problem or a set of tightly coupled problems.** If not, you may be writing a Demo app or extended sample — which might still be appropriate, but requires justification.
+2. **The target audience is not beginners.** Beginner content belongs in codelabs, tutorials, and the official Flutter documentation.
+3. **The code speaks for itself.** If the sample needs a video or lengthy text explanation to be understood, consider a blog post or tutorial instead.
+4. **The sample is not tied to an event.** Event-specific samples should live in a personal or event repository.
+5. **The sample is not tied to a third-party library or package.** Usage examples for packages belong in [the package's own repository](https://dart.dev/tools/pub/package-layout#examples).
+6. **The topic does not overlap with an existing sample.** If it does, consider improving the existing sample instead of adding a new one.
+
+<Warning>
+  The `experimental/` folder is being deprecated. New experimental samples should be maintained in personal repositories until they run on the stable Flutter channel.
+</Warning>
+
+## Ongoing Maintenance Commitment
+
+Every sample in this repository carries an **unbounded maintenance cost**. If you cannot commit to maintaining your sample for the foreseeable future, discuss this with the [primary maintainers](/contributing/overview#primary-maintainers) before submitting a PR.
+
+Any new sample **must** have a `CODEOWNER`, and that owner is most likely you, the author.
+
+## Further Reading
+
+<CardGroup cols={2}>
+  <Card title="Sample Checklist" icon="list-check" href="/contributing/checklist">
+    Every item a sample must satisfy before it can land
+  </Card>
+  <Card title="Contributing Overview" icon="code-pull-request" href="/contributing/overview">
+    Process, CLA, and code review guidance
+  </Card>
+</CardGroup>
